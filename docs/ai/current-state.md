@@ -110,6 +110,12 @@ Backend frontend links use the dedicated dashboard origin. Live API/question rea
 browser session refresh/Communities reads, and service health checks passed. No schema/seed changes.
 Publication validation: Release suite 795 passed, 15 opt-in MySQL tests skipped, 0 failed.
 
-## 2026-12-01 — Optional question prompt images (local feature)
+## 2026-12-01 — Optional question prompt images
 
-Branch codex/question-images-local in the isolated backend-question-images worktree adds nullable shared ImageId with migration, immutable comparisons and additive ImageId/ImageUrl in normal/live-game wrappers. Atlas counterpart stores PNGs on the VM data mount through one-ZIP preview/confirmation; import still requires separate service export/publication. Unity counterpart adds bounded image preparation, shared diagram presentation and lab parsing. Contracts: specs/question-images/api.md and frontend.md. Backend suite: 804 passed, 15 opt-in tests skipped. Not deployed; migrations/content/media reachability and native Unity multiplayer/device tests remain pending. No staging writes performed.
+Backend PR #56 merged into development as e35025b9c30ea183c6289b682fdd591abc069c87. CI/CD run 46688802937 succeeded. Live staging verification confirmed nullable binary(16) Questions.ImageId and imageId in the public QuestionDataRequest Swagger schema. Release suite: 804 passed, 15 opt-in MySQL tests skipped. Existing question routes/history remain compatible; normal/live-game wrappers derive ImageUrl from the shared ImageId and configured HTTPS media base.
+
+Atlas ZIP/media rollout is tracked in Noxed.EducationAuthoring PRs #13 and #14 (persistent /data/question-images, image-aware exports, backup/upload-limit changes). Its CI runs actual MySQL and browser tests; consult that rollout for current media/upload verification. Import remains separate from explicit publication into the game bank; this rollout does not insert the supplied placeholder questions or synchronize diagnostics.
+
+The requested coordinated game/diagnostics release design is saved, deferred and unimplemented, in specs/coordinated-question-releases/plan.md. Atlas has a matching deferred-plan note. The invariant is that no new release becomes playable until both services acknowledge identical prepared content; no direct writes to another service's database.
+
+Unity image rendering/preparation changes remain local on codex/question-images-vm. Native Unity/Mirror multiplayer/device validation and updated builds remain pending. Contracts: specs/question-images/api.md and frontend.md. Backend deployment evidence: https://github.com/MostafaElsadaad/SprintLabsBE/actions/runs/46688802937 .

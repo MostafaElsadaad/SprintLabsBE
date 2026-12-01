@@ -1,6 +1,6 @@
 # Optional prompt images for game questions
 
-Local implementation 2026-12-01; deployment and migration application are pending.
+Backend deployed to staging on 2026-12-01 through PR #56 / CI run 46688802937. The live nullable ImageId column and publish-request schema were verified. Atlas/media deployment is tracked separately in Noxed.EducationAuthoring PRs #13/#14; Unity native validation is still pending. No supplied question content was published by this rollout.
 
 Existing routes/auth remain unchanged:
 - PUT /api/v1/Question/bank: platform-admin JWT; QuestionDataRequest adds optional `imageId` (nonempty UUID or null). All existing metadata/typed answers remain required. Existing BaseResponse success returns the shared question UUID. Invalid IDs/body: 400; non-admin: 403; changed content under an existing UUID: 409.
