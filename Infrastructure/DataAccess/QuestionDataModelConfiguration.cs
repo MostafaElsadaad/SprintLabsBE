@@ -14,6 +14,7 @@ internal static class QuestionDataModelConfiguration
             e.ToTable("Questions", t => t.HasCheckConstraint("CK_Questions_Numbers", "`Grade` > 0 AND `Term` >= 0 AND `Unit` > 0 AND `Lesson` > 0"));
             e.HasKey(x => x.QuestionId);
             Uuid(e.Property(x => x.QuestionId));
+            e.Property(x => x.ImageId).HasConversion(value => value.HasValue ? value.Value.ToByteArray(true) : null, value => value == null ? null : new Guid(value, true)).HasColumnType("binary(16)").HasMaxLength(16).IsFixedLength();
             foreach (var name in new[] { "Curriculum", "Subject" }) e.Property<string>(name).IsRequired().HasMaxLength(120);
             e.Property(x => x.Language).IsRequired().HasMaxLength(20);
             e.Property(x => x.QuestionText).IsRequired().HasMaxLength(16000);

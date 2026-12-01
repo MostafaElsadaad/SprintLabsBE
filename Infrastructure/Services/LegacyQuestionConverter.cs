@@ -10,6 +10,8 @@ namespace Infrastructure.Services;
 
 internal static class LegacyQuestionConverter
 {
+    internal const string DefaultImageBaseUrl = "https://atlas.noxed.tech/media/questions/";
+
     // Stable namespace for this one-time legacy migration tool; export these IDs, do not regenerate elsewhere.
     private static readonly Guid NamespaceId = Guid.Parse("f8b557f4-a6f4-4d45-9697-0f738acf3b15");
 
@@ -105,7 +107,7 @@ internal static class LegacyQuestionConverter
         return q;
     }
 
-    public static JsonElement Project(QuestionsJson pack, IReadOnlyList<QuestionDataRequest> questions)
+    public static JsonElement Project(QuestionsJson pack, IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl)
     {
         var root = JsonNode.Parse(pack.PayloadJson)!;
         var source = root["Questions"]!.AsArray();
@@ -113,6 +115,13 @@ internal static class LegacyQuestionConverter
         {
             var q = questions[i]; var item = source[i]!; var data = item[q.QuestionType]!;
             item["QuestionId"] = q.QuestionId.ToString();
+            if (q.ImageId is Guid imageId)
+            {
+                if (!Uri.TryCreate(imageBaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var origin) || origin.Scheme != "https" || !string.IsNullOrEmpty(origin.UserInfo))
+                    throw QuestionDataService.Error("Question image delivery requires an HTTPS base URL.");
+                item["ImageId"] = imageId.ToString();
+                item["ImageUrl"] = new Uri(origin, imageId.ToString() + ".png").AbsoluteUri;
+            }
             data["Prompt"] = q.QuestionText; data["Timer"] = q.TimerSeconds;
             switch (q.QuestionType)
             {
@@ -144,7 +153,7 @@ internal static class LegacyQuestionConverter
         return JsonSerializer.SerializeToElement(root);
     }
 
-    public static JsonElement ProjectBank(IReadOnlyList<QuestionDataRequest> questions)
+    public static JsonElement ProjectBank(IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl)
     {
         var items = new JsonArray();
         foreach (var q in questions)
@@ -153,7 +162,7 @@ internal static class LegacyQuestionConverter
                 _ => throw QuestionDataService.Error("Unsupported compatible question type.") };
             items.Add(new JsonObject { ["Type"] = type, [q.QuestionType] = new JsonObject() });
         }
-        return Project(new QuestionsJson { PayloadJson = new JsonObject { ["Questions"] = items }.ToJsonString() }, questions);
+        return Project(new QuestionsJson { PayloadJson = new JsonObject { ["Questions"] = items }.ToJsonString() }, questions, imageBaseUrl);
     }
 
     private static List<string> Strings(JsonElement data, string name)

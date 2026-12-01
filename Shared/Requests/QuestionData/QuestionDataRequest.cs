@@ -3,6 +3,7 @@ namespace Shared.Requests.QuestionData;
 public class QuestionDataRequest
 {
     public Guid QuestionId { get; set; }
+    public Guid? ImageId { get; set; }
     public string Curriculum { get; set; } = string.Empty;
     public int Grade { get; set; }
     public string Language { get; set; } = string.Empty;

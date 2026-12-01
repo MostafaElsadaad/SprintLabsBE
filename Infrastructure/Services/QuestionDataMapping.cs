@@ -9,7 +9,7 @@ internal static class QuestionDataMapping
 {
     public static QuestionDataRequest Question(Question q) => new()
     {
-        QuestionId = q.QuestionId, Curriculum = q.Curriculum, Grade = q.Grade, Language = q.Language,
+        QuestionId = q.QuestionId, ImageId = q.ImageId, Curriculum = q.Curriculum, Grade = q.Grade, Language = q.Language,
         Subject = q.Subject, Term = q.Term, Unit = q.Unit, Lesson = q.Lesson,
         QuestionType = q.QuestionType.ToString(), QuestionText = q.QuestionText, TimerSeconds = CanonicalSeconds(q.TimerSeconds),
         Choices = q.Choices.OrderBy(x => x.ChoiceId, StringComparer.Ordinal).Select(x => new QuestionChoiceData { ChoiceId = x.ChoiceId, ChoiceText = x.ChoiceText, IsCorrect = x.IsCorrect }).ToList(),

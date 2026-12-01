@@ -232,6 +232,21 @@ public class QuestionDataServiceTests
         Assert.Equal(0, await f.Context.Set<MCQHistory>().CountAsync());
     }
 
+
+    [Fact]
+    public async Task ImageIdentityRoundTripsAndProjectsAcrossNormalAndLiveGamesAndCannotChange()
+    {
+        await using var f = await Fixture.CreateAsync();var request=Mcq();request.ImageId=Guid.NewGuid();
+        await f.Service.PublishAsync(40,request,default);await f.Service.PublishAsync(40,request,default);
+        var bank=await f.Service.GetBankAsync(new(){Grade=7},default);Assert.Equal(request.ImageId,Assert.Single(bank.Items).ImageId);
+        var payload=(await f.Service.ProjectBankAsync(new(){Grade=7},default))!.Value;
+        var question=payload.GetProperty("Questions")[0];Assert.Equal(request.ImageId.ToString(),question.GetProperty("ImageId").GetString());
+        Assert.Equal("https://atlas.noxed.tech/media/questions/"+request.ImageId+".png",question.GetProperty("ImageUrl").GetString());
+        Assert.Equal(question.GetProperty("ImageUrl").GetString(),f.Service.ProjectQuestions(bank.Items).GetProperty("Questions")[0].GetProperty("ImageUrl").GetString());
+        request.ImageId=Guid.NewGuid();var conflict=await Assert.ThrowsAsync<GenericException>(()=>f.Service.PublishAsync(40,request,default));Assert.Equal(HttpStatusCode.Conflict,conflict.StatusCode);
+        request.QuestionId=Guid.NewGuid();request.ImageId=Guid.Empty;await Assert.ThrowsAsync<GenericException>(()=>f.Service.PublishAsync(40,request,default));
+    }
+
     internal sealed class Fixture : IAsyncDisposable
     {
         public QuestionDataSqliteContext Context { get; }

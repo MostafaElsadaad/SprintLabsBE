@@ -104,6 +104,6 @@ public partial class QuestionDataService
             pageFilter.PageNumber++;
         }
         if (tx != null) await tx.CommitAsync(ct);
-        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all);
+        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl);
     }
 }

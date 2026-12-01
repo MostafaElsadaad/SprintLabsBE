@@ -11,7 +11,7 @@ public partial class QuestionDataService
         => QuestionDataMapping.Question(QuestionDataValidation.Question(request));
 
     public JsonElement ProjectQuestions(IReadOnlyList<QuestionDataRequest> questions)
-        => LegacyQuestionConverter.ProjectBank(questions);
+        => LegacyQuestionConverter.ProjectBank(questions, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl);
 
     public async Task<List<Shared.Responses.LiveGames.LessonOptionResponse>> GetLessonsAsync(
         string curriculum, int grade, IReadOnlyCollection<string> subjects, IReadOnlyCollection<int> units, CancellationToken ct)
