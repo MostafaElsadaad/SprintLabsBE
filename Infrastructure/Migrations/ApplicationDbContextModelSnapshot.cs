@@ -1790,6 +1790,11 @@ namespace Infrastructure.Migrations
                     b.Property<int>("Grade")
                         .HasColumnType("int");
 
+                    b.Property<byte[]>("ImageId")
+                        .HasMaxLength(16)
+                        .HasColumnType("binary(16)")
+                        .IsFixedLength();
+
                     b.Property<string>("Language")
                         .IsRequired()
                         .HasMaxLength(20)

@@ -109,3 +109,7 @@ Mail fallback host uses the new API hostname; effective staging mail remains mai
 Backend frontend links use the dedicated dashboard origin. Live API/question reads, authenticated
 browser session refresh/Communities reads, and service health checks passed. No schema/seed changes.
 Publication validation: Release suite 795 passed, 15 opt-in MySQL tests skipped, 0 failed.
+
+## 2026-12-01 — Optional question prompt images (local feature)
+
+Branch codex/question-images-local in the isolated backend-question-images worktree adds nullable shared ImageId with migration, immutable comparisons and additive ImageId/ImageUrl in normal/live-game wrappers. Atlas counterpart stores PNGs on the VM data mount through one-ZIP preview/confirmation; import still requires separate service export/publication. Unity counterpart adds bounded image preparation, shared diagram presentation and lab parsing. Contracts: specs/question-images/api.md and frontend.md. Backend suite: 804 passed, 15 opt-in tests skipped. Not deployed; migrations/content/media reachability and native Unity multiplayer/device tests remain pending. No staging writes performed.

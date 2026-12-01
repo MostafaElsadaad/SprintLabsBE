@@ -13,7 +13,7 @@ using Shared.Responses;
 
 namespace Infrastructure.Services;
 
-public partial class QuestionDataService(ApplicationDbContext context) : IQuestionDataService
+public partial class QuestionDataService(ApplicationDbContext context, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IQuestionDataService
 {
     public async Task<Guid> PublishAsync(long adminUserId, QuestionDataRequest request, CancellationToken ct)
     {

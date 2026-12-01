@@ -11,6 +11,7 @@ internal static class QuestionDataValidation
         if (r == null || r.QuestionId == Guid.Empty) throw QuestionDataService.Error("A shared question UUID is required.");
         Text(r.Curriculum, 120); Text(r.Language, 20); Text(r.Subject, 120); Text(r.QuestionText, 16000);
         Seconds(r.TimerSeconds, allowZero: false);
+        if (r.ImageId == Guid.Empty) throw QuestionDataService.Error("ImageId must be null or a nonempty shared UUID.");
         if (r.Grade <= 0 || r.Term < 0 || r.Unit <= 0 || r.Lesson <= 0) throw QuestionDataService.Error("Grade, unit and lesson must be positive; term must be nonnegative.");
         if (!Enum.TryParse<QuestionType>(r.QuestionType, out var type) || !Enum.IsDefined(type) || type.ToString() != r.QuestionType)
             throw QuestionDataService.Error("Unsupported question type.");
@@ -19,7 +20,7 @@ internal static class QuestionDataValidation
         var groups = new[] { r.Choices.Count > 0, r.CorrectAnswer.HasValue, r.AcceptedAnswers.Count > 0,
             r.Items.Count > 0, r.Pairs.Count > 0, r.Options.Count > 0 || r.BlankAnswers.Count > 0 };
         if (groups.Count(x => x) != 1 || !groups[(int)type]) throw QuestionDataService.Error("Supply exactly the answer data for the question type.");
-        var q = new Question { QuestionId = r.QuestionId, Curriculum = r.Curriculum, Grade = r.Grade,
+        var q = new Question { QuestionId = r.QuestionId, ImageId = r.ImageId, Curriculum = r.Curriculum, Grade = r.Grade,
             Language = r.Language, Subject = r.Subject, Term = r.Term, Unit = r.Unit, Lesson = r.Lesson,
             QuestionType = type, QuestionText = r.QuestionText, TimerSeconds = r.TimerSeconds };
         switch (type)
