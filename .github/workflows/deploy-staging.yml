@@ -1,87 +1,61 @@
-name: Deploy Staging
-
+name: Test and Deploy Staging
 on:
+  pull_request:
+    branches: [development]
   push:
-    branches:
-      - development
-
-concurrency:
-  group: staging
-  cancel-in-progress: true
-
+    branches: [development]
+  workflow_dispatch:
 permissions:
   contents: read
-
+concurrency:
+  group: backend-staging-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  deploy:
+  verify:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "8.0.x"
-
-      - name: Restore
-        run: dotnet restore SprintLabs.sln
-
-      - name: Build
-        run: dotnet build SprintLabs.sln -c Release --no-restore
-
-      - name: Test
-        run: dotnet test SprintLabs.sln -c Release --no-build
-
-      - name: Configure SSH
+          dotnet-version: '8.0.x'
+      - run: dotnet restore SprintLabs.sln
+      - run: dotnet build SprintLabs.sln -c Release --no-restore
+      - run: dotnet test SprintLabs.sln -c Release --no-build
+      - uses: docker/setup-buildx-action@v3
+        if: github.event_name != 'pull_request'
+      - name: Build tested ARM64 staging image
+        if: github.event_name != 'pull_request'
         run: |
+          docker buildx build --platform linux/arm64 --load -t noxed-api:staging-ci .
+          docker save noxed-api:staging-ci | gzip > api-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
+        with:
+          name: staging-api-image
+          path: api-image.tar.gz
+          retention-days: 7
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: backend-staging-deployment
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: staging-api-image
+      - name: Deploy staging through a restricted SSH key
+        env:
+          SSH_KEY: ${{ secrets.STAGING_SSH_PRIVATE_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
           mkdir -p ~/.ssh
-
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
-
-          ssh-keyscan -H "api.noxed.tech" >> ~/.ssh/known_hosts
-
-      - name: Upload source
-        run: |
-          rsync -az --delete \
-            --exclude ".git" \
-            --exclude ".github" \
-            --exclude ".env" \
-            -e "ssh -i ~/.ssh/deploy_key" \
-            ./ \
-            "${{ secrets.SSH_USER }}@api.noxed.tech:/opt/sprintlabs/"
-
-      - name: Build and deploy on Oracle VM
-        run: |
-          ssh -i ~/.ssh/deploy_key \
-          "${{ secrets.SSH_USER }}@api.noxed.tech" << 'EOF'
-
-          set -e
-
-          cd /opt/sprintlabs
-
-          docker build \
-            -t sprintlabs-api:latest \
-            .
-
-          docker stop sprintlabs-api 2>/dev/null || true
-          docker rm sprintlabs-api 2>/dev/null || true
-
-          docker run -d \
-            --name sprintlabs-api \
-            --restart unless-stopped \
-            --network sprintlabs-net \
-            --add-host=host.docker.internal:host-gateway \
-            --env-file /opt/sprintlabs/.env \
-            -e Frontend__BaseUrl=https://dashboard.noxed.tech \
-            -v /var/secrets/firebase:/var/secrets/firebase:ro \
-            -p 8080:8080 \
-            sprintlabs-api:latest
-
-          docker image prune -f
-
-          docker ps
-
-          EOF
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/staging_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          trap 'rm -f ~/.ssh/staging_key' EXIT
+          ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -i ~/.ssh/staging_key ubuntu@api.noxed.tech < api-image.tar.gz
+      - name: Verify public staging API and database read
+        run: curl --fail --silent --show-error 'https://staging-api.noxed.tech/api/v1/Question?grade=7&count=1' > /dev/null

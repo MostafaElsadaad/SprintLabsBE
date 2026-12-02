@@ -1,0 +1,17 @@
+# Production and staging
+
+Environment split started 2026-12-02. Existing `api.noxed.tech` and its current container/database are production by owner decision. Their legacy directory/database names are retained. New staging is `https://staging-api.noxed.tech`, container `noxed-api-staging`, loopback port 8180, database `Noxed_Game_Staging`, and root-owned configuration `/opt/noxed-staging/backend/runtime.env`.
+
+Staging was initialized with an explicit owner-authorized full snapshot of the existing game database, including its seeded data. Subsequent writes are independent. Staging has its own database user, JWT issuer/audience/signing key, GameServer key and development-login guard key. It routes images to `https://staging-atlas.noxed.tech/media/questions/` and email to Mailpit. Firebase currently remains the existing shared project; JWT isolation does not create a separate Firebase project. Never copy credentials into Unity or documentation.
+
+Pushes to `development` run Release build/tests, build an ARM64 image on GitHub Actions and deploy staging. PRs run build/tests without deployment. `deploy/deploy-staging-vm.sh` is installed root-owned at `/usr/local/sbin/noxed-deploy-backend-staging`; a dedicated restricted SSH key can invoke only that command. GitHub repository secrets: `STAGING_SSH_PRIVATE_KEY`, `STAGING_SSH_KNOWN_HOSTS`. The server-side script and runtime configuration are provisioned by an administrator, not overwritten from incoming application builds.
+
+The existing production deployment is now the manual `Deploy Production (manual)` workflow. Select the reviewed source ref and enter `production` in its confirmation field. It retains the existing production deployment credential/path; it does not target staging. Production code/data were not changed by the initial clone. Deployment changes still require a production release review: existing runtime settings and test/demo accounts were retained, and this environment split alone is not a public-launch security or gameplay sign-off.
+
+Staging deployment backs up only `Noxed_Game_Staging`, retains a previous container and checks an actual Grade 7 question read. A failed application rollout restores the previous container; schema rollback is an administrator decision, not automatic data deletion. Backups initially remain on the same VM; off-host backups and restore testing are still required before public launch. The clone files contain user data and must remain private, root-readable and outside Git.
+
+Dashboard staging is deferred at the owner's request pending access to `hatem0666/sprint-labs-dashboard`. Its proposed origin is `https://staging-dashboard.noxed.tech`. Existing dashboard deployment behavior has not changed. Learning Intelligence and its deployments are out of scope.
+
+Production Unity game server: new GCP x86-64 instance `noxed-prod-game-01`, project `project-25aebff1-b2b0-4dd0-b4a`, zone `europe-west1-b`, `e2-standard-2`, 50 GB balanced disk, static IP `34.78.110.120`, DNS `game.noxed.tech`. Runtime and deployment verification are tracked in the Unity handoff. The Oracle host is ARM and cannot execute the current x86-64 Unity server build.
+
+Manual checks after each deployment: staging question response/image URLs, production remains available, production token rejected by staging, staging token rejected by production, and stage-only writes leave production unchanged. Recheck all claims against the live rollout evidence.
