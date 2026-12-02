@@ -2,7 +2,7 @@
 
 2026-12-02 environment decision: existing public API/dashboard/Atlas are retained as production; new independent staging deployments are being provisioned on Oracle. See deploy/ENVIRONMENTS.md for explicit targets, full-snapshot initialization, isolated credentials, staging CI and manual production release. Dashboard staging is deferred; Learning Intelligence is untouched. New GCP production game VM exists at game.noxed.tech / 34.78.110.120; game runtime acceptance is tracked separately. Older notes calling api.noxed.tech staging describe the previous topology.
 
-Last documentation review: 2026-10-30. This is shared repository context. Verify current source, branches and environments before acting.
+Last documentation review: 2026-12-02. This is shared repository context. Verify current source, branches and environments before acting.
 
 ## Architecture and authority
 
@@ -44,7 +44,7 @@ Combined suite at that rollout: 700 passed, 13 opt-in MySQL tests skipped, 0 fai
 
 - Backend: `https://github.com/MostafaElsadaad/SprintLabsBE`; staging branch `development`.
 - Unity: `https://github.com/MostafaElsadaad/SprintLab`; inspect its current branch, AGENTS.md and PROJECT_HANDOFF.md.
-- Staging API: `https://api.noxed.tech`; local example API: `http://localhost:5153`. Backend API and Mirror server addresses are separate settings.
+- Production API: `https://api.noxed.tech`; staging API: `https://staging-api.noxed.tech`; local example API: `http://localhost:5153`. Backend API and Mirror server addresses are separate settings.
 - Paths vary by workstation. Never assume another developer's drive letters, credentials, branch or dirty files are available.
 
 See [the developer guide](game-developer-guide.md) for local setup, seeds and cross-repository changes.
