@@ -15,3 +15,11 @@ Dashboard staging is deferred at the owner's request pending access to `hatem066
 Production Unity game server: new GCP x86-64 instance `noxed-prod-game-01`, project `project-25aebff1-b2b0-4dd0-b4a`, zone `europe-west1-b`, `e2-standard-2`, 50 GB balanced disk, static IP `34.78.110.120`, DNS `game.noxed.tech`. Runtime and deployment verification are tracked in the Unity handoff. The Oracle host is ARM and cannot execute the current x86-64 Unity server build.
 
 Manual checks after each deployment: staging question response/image URLs, production remains available, production token rejected by staging, staging token rejected by production, and stage-only writes leave production unchanged. Recheck all claims against the live rollout evidence.
+
+## Verified completion — 2026-12-02
+
+PRs #58/#59 merged; application source is development 4e988413373c9d3f88cdafda098edd0a1f849d60. Staging CI/CD run 46970026280 succeeded, including a native-SDK cross-build of the ARM64 runtime image and a live database-backed question read. The first emulated SDK build was canceled in favor of that cross-build. Dedicated staging SSH credentials are UTF-8/LF and restricted to the staging deployment command.
+
+Live verification: both banks returned 352 Grade 7 questions and 12 IG Unit 5 questions; opposite-environment JWTs and GameServer keys returned 401 in both directions, correct keys returned 200, and separate production/staging PNG URLs returned identical bytes. Production container/configuration/database were retained. Atlas staging CI also succeeded (PR #16 / run 46967967167). GCP production and existing development game servers both listen on UDP7777; the latter now uses the staging backend/key and an independent result outbox. Native Unity environment checks: 15 passed; full matches/Android/load acceptance remain unverified.
+
+Public-launch follow-up is concrete: the preserved API still runs ASPNETCORE_ENVIRONMENT=Development, enables development authentication, uses Mailpit and lacks a private runtime JWT signing override. Coordinate production signing-key rotation/session refresh and development-access hardening, configure real email, and establish off-host backup/restore proof before a Play Store release. No production authentication/mail settings were silently changed during this split.
