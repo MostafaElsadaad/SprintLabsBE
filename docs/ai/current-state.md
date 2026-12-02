@@ -1,5 +1,7 @@
 # SprintLabs current state
 
+2026-12-02 environment decision: existing public API/dashboard/Atlas are retained as production; new independent staging deployments are being provisioned on Oracle. See deploy/ENVIRONMENTS.md for explicit targets, full-snapshot initialization, isolated credentials, staging CI and manual production release. Dashboard staging is deferred; Learning Intelligence is untouched. New GCP production game VM exists at game.noxed.tech / 34.78.110.120; game runtime acceptance is tracked separately. Older notes calling api.noxed.tech staging describe the previous topology.
+
 Last documentation review: 2026-10-30. This is shared repository context. Verify current source, branches and environments before acting.
 
 ## Architecture and authority
