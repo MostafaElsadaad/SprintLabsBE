@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,6 +22,8 @@ public class Player
     public long? EquippedCharacterItemId { get; set; }
     public string? Curriculum { get; set; }
     public string? Language { get; set; }
+    [MaxLength(6)]
+    public string? Gender { get; set; }
     public int? Age { get; set; }
     public int? Grade { get; set; }
     public string? SchoolName { get; set; }

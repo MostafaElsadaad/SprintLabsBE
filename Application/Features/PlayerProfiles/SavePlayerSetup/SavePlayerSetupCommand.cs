@@ -9,4 +9,5 @@ public class SavePlayerSetupCommand : IRequest<PlayerSetupResponse>
     public int Grade { get; set; }
     public string? Curriculum { get; set; }
     public string? Language { get; set; }
+    public string? Gender { get; set; }
 }

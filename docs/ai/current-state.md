@@ -53,6 +53,15 @@ See [the developer guide](game-developer-guide.md) for local setup, seeds and cr
 
 Update this file after material backend feature/integration/deployment changes, with factual behavior, links, validation and known limits. Update owning API/frontend docs too. When Unity changes, follow its PROJECT_HANDOFF.md rules. Distinguish implemented, tested and deployed states. Never record credentials, personal player data or copied conversation transcripts.
 
+## 2026-12-04 - Crystal messages (local)
+
+- Added the global bilingual crystal catalogue and platform-admin create, edit and delete operations.
+  The one-time schema migration imports 67 dialogue, HUD and notification variants across 55 event keys.
+- Public catalogue reads return an empty array when all variants are removed. Admin changes require
+  an active, unlocked account with the platform-admin flag verified in the database.
+- Focused HTTP tests with SQLite passed for reads, writes, deletion, validation and access control.
+  The API is implemented locally and has not been deployed. See [the API contract](../../specs/031-crystal-messages/api.md).
+
 ## 2026-10-30 - Development school assignment (local branch only)
 
 Branch codex/development-school-assignment adds an explicit platform-admin setup action

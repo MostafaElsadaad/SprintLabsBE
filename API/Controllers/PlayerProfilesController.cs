@@ -83,7 +83,7 @@ namespace API.Controllers
             var result = await _mediator.Send(new SavePlayerSetupCommand
             {
                 UserId = id.Value, Nickname = request.Nickname, Grade = request.Grade,
-                Curriculum = request.Curriculum, Language = request.Language
+                Curriculum = request.Curriculum, Language = request.Language, Gender = request.Gender
             }, cancellationToken);
             return Ok(new BaseResponse<PlayerSetupResponse>(data: result, statusCode: HttpStatusCode.OK, errorCode: ErrorCode.Success, message: ErrorMessage.Success));
         }
