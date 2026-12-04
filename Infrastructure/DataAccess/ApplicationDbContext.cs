@@ -50,6 +50,7 @@ namespace Infrastructure.DataAccess
         public DbSet<LiveGame> LiveGames { get; set; }
         public DbSet<TeacherQuestion> TeacherQuestions { get; set; }
         public DbSet<LiveGameQuestionSet> LiveGameQuestionSets { get; set; }
+        public DbSet<CrystalMessage> CrystalMessages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -57,6 +58,12 @@ namespace Infrastructure.DataAccess
             MissionModelConfiguration.Configure(modelBuilder);
             ShopModelConfiguration.Configure(modelBuilder);
             QuestionDataModelConfiguration.Configure(modelBuilder, Database.IsMySql());
+            modelBuilder.Entity<CrystalMessage>(e =>
+            {
+                e.Property(x => x.EventKey).IsRequired().HasMaxLength(64);
+                e.Property(x => x.EnglishText).IsRequired().HasMaxLength(500);
+                e.Property(x => x.ArabicText).IsRequired().HasMaxLength(500);
+            });
             modelBuilder.Entity<TeacherQuestion>(e =>
             {
                 e.Property(x => x.Curriculum).IsRequired().HasMaxLength(120);

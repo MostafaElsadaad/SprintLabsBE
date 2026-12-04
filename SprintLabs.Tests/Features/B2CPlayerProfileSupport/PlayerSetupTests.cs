@@ -31,8 +31,8 @@ namespace Compass.Tests.Features.B2CPlayerProfileSupport;
 public class PlayerSetupTests
 {
     private const string Route = "/api/v1/PlayerProfiles/me/setup";
-    private static object Valid(string nickname = "Space Explorer", int grade = 7) => new
-        { nickname, grade, curriculum = "Egyptian National", language = "English" };
+    private static object Valid(string nickname = "Space Explorer", int grade = 7, string? gender = null) => new
+        { nickname, grade, curriculum = "Egyptian National", language = "English", gender };
 
     [Fact]
     public async Task First_login_requires_setup_then_save_roundtrips_without_changing_account_or_wallet()
@@ -41,7 +41,7 @@ public class PlayerSetupTests
         c.DefaultRequestHeaders.Add("X-Test-User", "10");
         var initial = (await c.GetFromJsonAsync<JsonElement>(Route)).GetProperty("data");
         initial.GetProperty("requiresSetup").GetBoolean().Should().BeTrue();
-        (await c.PostAsJsonAsync(Route, Valid())).EnsureSuccessStatusCode();
+        (await c.PostAsJsonAsync(Route, Valid(gender: " female "))).EnsureSuccessStatusCode();
         (await c.PostAsJsonAsync(Route, Valid())).EnsureSuccessStatusCode();
         var saved = (await c.GetFromJsonAsync<JsonElement>(Route)).GetProperty("data");
         saved.GetProperty("requiresSetup").GetBoolean().Should().BeFalse();
@@ -49,14 +49,29 @@ public class PlayerSetupTests
         saved.GetProperty("grade").GetInt32().Should().Be(7);
         saved.GetProperty("curriculum").GetString().Should().Be("Egyptian National");
         saved.GetProperty("language").GetString().Should().Be("English");
+        saved.GetProperty("gender").GetString().Should().Be("female");
         var profile = (await c.GetFromJsonAsync<JsonElement>("/api/v1/Users/me/player-profile")).GetProperty("data");
         profile.GetProperty("name").GetString().Should().Be("Space Explorer");
         profile.GetProperty("curriculum").GetString().Should().Be("Egyptian National");
         using var db = f.Context();
         (await db.Players.SingleAsync(x => x.Id == 100)).Gold.Should().Be(5);
         (await db.Players.SingleAsync(x => x.Id == 100)).Experience.Should().Be(50);
+        (await db.Players.SingleAsync(x => x.Id == 100)).Gender.Should().Be("female");
         (await db.Users.SingleAsync(x => x.Id == 10)).Name.Should().Be("Current");
         (await db.Players.SingleAsync(x => x.Id == 200)).Name.Should().Be("Other");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("unknown")]
+    public async Task Unsupported_gender_is_rejected_without_partial_write(string gender)
+    {
+        using var f = new Fixture(); await f.SeedAsync(); using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
+        (await c.PostAsJsonAsync(Route, Valid(gender: gender))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var db = f.Context();
+        var player = await db.Players.SingleAsync(x => x.Id == 100);
+        player.Name.Should().Be("Current");
+        player.Gender.Should().BeNull();
     }
 
     [Theory]
@@ -91,6 +106,7 @@ public class PlayerSetupTests
         using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
         var data = (await c.GetFromJsonAsync<JsonElement>("/api/v1/PlayerProfiles/setup-options")).GetProperty("data");
         data.GetProperty("grades").EnumerateArray().Select(x => x.GetInt32()).Should().Equal(7,8,9,10,11,12);
+        data.GetProperty("genders").EnumerateArray().Select(x => x.GetString()).Should().Equal("male", "female");
         var pairs = data.GetProperty("educationOptions").EnumerateArray().ToArray();
         pairs.Should().Contain(x => x.GetProperty("curriculum").GetString() == "Egyptian National");
         pairs.Should().Contain(x => x.GetProperty("curriculum").GetString() == "Book Curriculum" && x.GetProperty("language").GetString() == "French");
