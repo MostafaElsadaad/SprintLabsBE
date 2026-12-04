@@ -8,19 +8,20 @@ EXPOSE 8081
 
 ENV ASPNETCORE_URLS=http://0.0.0.0:8080
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+# Production's legacy builder runs natively on ARM64 and does not supply BuildKit's platform arguments.
+FROM --platform=${BUILDPLATFORM:-linux/arm64} mcr.microsoft.com/dotnet/sdk:8.0 AS build
 ARG BUILD_CONFIGURATION=Release
 ARG TARGETARCH
 WORKDIR /src
 COPY . .
-RUN dotnet restore "./API/API.csproj" -a $TARGETARCH
+RUN dotnet restore "./API/API.csproj" ${TARGETARCH:+-a $TARGETARCH}
 WORKDIR "/src/API"
-RUN dotnet build "./API.csproj" -c $BUILD_CONFIGURATION -a $TARGETARCH --no-restore -o /app/build
+RUN dotnet build "./API.csproj" -c $BUILD_CONFIGURATION ${TARGETARCH:+-a $TARGETARCH} --no-restore -o /app/build
 
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 ARG TARGETARCH
-RUN dotnet publish "./API.csproj" -c $BUILD_CONFIGURATION -a $TARGETARCH --no-restore -o /app/publish /p:UseAppHost=false
+RUN dotnet publish "./API.csproj" -c $BUILD_CONFIGURATION ${TARGETARCH:+-a $TARGETARCH} --no-restore -o /app/publish /p:UseAppHost=false
 
 FROM base AS final
 WORKDIR /app
