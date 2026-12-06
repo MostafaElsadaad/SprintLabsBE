@@ -163,3 +163,13 @@ The applied map, rollback/live verification, updated service export and game API
 ## 2026-12-07 - Dashboard integration publication preparation
 
 Reconciled the pending classroom hosting/reporting changes with latest development, including Arabic mission titles. Release suite: 822 passed, 15 opt-in MySQL tests skipped. Design-time migration/model consistency check passed using Infrastructure as startup project without a live database connection. Includes scoped reports/typed answers, coordinator scope, class eligibility feed and nullable AddClassHostedLiveGames migration. Matching dashboard and Unity patches are published separately. Old term-reporting work was already delivered through PR53/039b712 and is not reintroduced from its stale branch. The Dec4 temporary legacy game-host production pairing ended on Dec6; gameserver.noxed.tech now targets staging-api while game.noxed.tech targets production. Full multiplayer acceptance remains a separate check.
+
+
+## 2026-12-04 — Transactional email styling (local)
+
+SmtpEmailService now shares an inline-styled, table-based SprintLabs layout for teacher invitations, administrator setup and password resets. Includes personalized greeting, action button, fallback URL, hidden preview text and explicit UTF-8 MIME encoding. Dynamic strings/URL attributes remain HTML-encoded. No API/schema/authentication or token changes. Infrastructure Release build passed (five existing nullable warnings); rendered exact template at 800px/375px and verified no horizontal overflow plus HTML/attribute encoding. Browser previews are not proof of Outlook/Gmail rendering. No email was sent and this styling is NOT deployed. Preview artifacts remain outside Git.
+
+
+## 2026-12-07 - Transactional email publication preparation
+
+Publishing the existing inline-styled invitation/admin-setup/password-reset layout and UTF-8 MIME encoding separately from dashboard APIs. Dynamic text and action URL attributes remain HTML-encoded; no API, schema, auth or token behavior changes. Combined Release suite passed: 822 tests, 15 opt-in MySQL tests skipped. No real email was sent during validation.
