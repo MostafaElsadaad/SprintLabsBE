@@ -13,14 +13,14 @@ namespace Application.Features.LiveGames.AutoSelectQuestions;
 /// Picks library questions for the chosen subjects/units/lessons, balanced across question types (round-robin over shuffled
 /// type groups). Never generates questions. Also used to replace one question (Count = 1 with exclusions).
 /// </summary>
-public class AutoSelectQuestionsQueryHandler(IUserService users, IQuestionDataService questions)
+public class AutoSelectQuestionsQueryHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IQuestionDataService questions)
     : IRequestHandler<AutoSelectQuestionsQuery, AutoSelectQuestionsResponse>
 {
     private const int PoolLimit = 500;
 
     public async Task<AutoSelectQuestionsResponse> Handle(AutoSelectQuestionsQuery query, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, query.AuthenticatedUserId);
+        await access.EnsureHostAsync(query.AuthenticatedUserId, cancellationToken);
         var request = query.Request ?? new AutoSelectQuestionsRequest();
         string curriculum = (request.Curriculum ?? "").Trim();
         if (curriculum.Length == 0) throw LiveGameQuestionNormalizer.BadRequest("Choose a curriculum.");

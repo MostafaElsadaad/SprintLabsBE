@@ -1,5 +1,7 @@
 # Optional prompt images for game questions
 
+For the current Unity handoff and a real published payload, see [game-integration.md](game-integration.md). On 2026-12-02 the Atlas IG Grade 7 acids/bases package was explicitly published to staging: 28 questions, 9 with images, 7 PNGs; all question/answer/image IDs were preserved and canonical/game reads plus PNG delivery verified. The rollout note below describes the earlier deployment, before that content publication.
+
 Backend deployed to staging on 2026-12-01 through PR #56 / CI run 46688802937. The live nullable ImageId column and publish-request schema were verified. Atlas/media deployment is tracked separately in Noxed.EducationAuthoring PRs #13/#14; Unity native validation is still pending. No supplied question content was published by this rollout.
 
 Existing routes/auth remain unchanged:

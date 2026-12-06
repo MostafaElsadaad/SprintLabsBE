@@ -12,13 +12,13 @@ using Shared.Responses.LiveGames;
 
 namespace Application.Features.LiveGames.GetLiveGame;
 
-public class GetLiveGameQueryHandler(IUserService users, IBaseRepository<LiveGame> liveGames, ILiveGameStateStore state)
+public class GetLiveGameQueryHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IBaseRepository<LiveGame> liveGames, ILiveGameStateStore state)
     : IRequestHandler<GetLiveGameQuery, LiveGameResponse>
 {
     public async Task<LiveGameResponse> Handle(GetLiveGameQuery request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
-        var game = await liveGames.AsQueryable().AsNoTracking()
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
+        var game = await (await access.VisibleAsync(request.AuthenticatedUserId, liveGames.AsQueryable(), cancellationToken)).AsNoTracking()
             .FirstOrDefaultAsync(g => g.Id == request.LiveGameId, cancellationToken)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
         return LiveGameMapper.Map(game, state);

@@ -77,7 +77,7 @@ public class TeacherTermReportingTests
         var scope = await f.Authorization.ResolveAsync(20, false, default);
         var row = Assert.Single(await f.Projection.ClassesAsync(scope, default));
         Assert.Equal("Own term", row.Term!.Name); Assert.Equal(100m, row.TermProgress);
-        var handler = new GetDashboardClassQueryHandler(f.Authorization, f.Projection);
+        var handler = new GetDashboardClassQueryHandler(f.Authorization, f.Projection, f.Gameplay);
         Assert.Equal("Own term", (await handler.Handle(new() { UserId = 20, ClassId = 1 }, default)).Term!.Name);
         var error = await Assert.ThrowsAsync<GenericException>(() => handler.Handle(new() { UserId = 20, ClassId = 3 }, default));
         Assert.Equal(HttpStatusCode.NotFound, error.StatusCode);

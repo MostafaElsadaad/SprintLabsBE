@@ -15,14 +15,14 @@ using Shared.Responses.LiveGames;
 namespace Application.Features.TeacherQuestions.SaveTeacherQuestion;
 
 public class SaveTeacherQuestionCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<TeacherQuestion> repository,
     IQuestionDataService questions)
     : IRequestHandler<SaveTeacherQuestionCommand, TeacherQuestionResponse>
 {
     public async Task<TeacherQuestionResponse> Handle(SaveTeacherQuestionCommand command, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, command.AuthenticatedUserId);
+        await access.EnsureHostAsync(command.AuthenticatedUserId, cancellationToken);
         if (command.Request?.Question == null) throw LiveGameQuestionNormalizer.BadRequest(ErrorMessage.InvalidInput);
 
         TeacherQuestion? entity = null;

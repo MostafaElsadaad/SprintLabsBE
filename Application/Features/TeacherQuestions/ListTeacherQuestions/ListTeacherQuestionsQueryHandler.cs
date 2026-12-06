@@ -9,12 +9,12 @@ using Shared.Responses.LiveGames;
 
 namespace Application.Features.TeacherQuestions.ListTeacherQuestions;
 
-public class ListTeacherQuestionsQueryHandler(IUserService users, IBaseRepository<TeacherQuestion> repository)
+public class ListTeacherQuestionsQueryHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IBaseRepository<TeacherQuestion> repository)
     : IRequestHandler<ListTeacherQuestionsQuery, List<TeacherQuestionResponse>>
 {
     public async Task<List<TeacherQuestionResponse>> Handle(ListTeacherQuestionsQuery request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
         var filter = request.Filter ?? new();
         var query = repository.AsQueryable().AsNoTracking().Where(q => q.OwnerUserId == request.AuthenticatedUserId);
         if (!string.IsNullOrWhiteSpace(filter.Curriculum)) query = query.Where(q => q.Curriculum == filter.Curriculum);

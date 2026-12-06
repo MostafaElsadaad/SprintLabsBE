@@ -97,6 +97,8 @@ namespace Infrastructure.DataAccess
                 e.Property(x => x.QuestionsJson).HasColumnType("longtext");
                 e.Property(x => x.ScopeJson).HasColumnType("longtext");
                 e.HasIndex(x => new { x.Code, x.Status });
+                e.HasOne(x => x.Class).WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
+                e.HasIndex(x => new { x.ClassId, x.CreatedAt });
                 e.HasIndex(x => x.CreatedAt);
                 e.HasOne<User>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
             });

@@ -9,13 +9,13 @@ using Shared.Responses.LiveGames;
 
 namespace Application.Features.LiveGames.ListLiveGames;
 
-public class ListLiveGamesQueryHandler(IUserService users, IBaseRepository<LiveGame> liveGames, ILiveGameStateStore state)
+public class ListLiveGamesQueryHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IBaseRepository<LiveGame> liveGames, ILiveGameStateStore state)
     : IRequestHandler<ListLiveGamesQuery, List<LiveGameResponse>>
 {
     public async Task<List<LiveGameResponse>> Handle(ListLiveGamesQuery request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
-        var games = await liveGames.AsQueryable().AsNoTracking()
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
+        var games = await (await access.VisibleAsync(request.AuthenticatedUserId, liveGames.AsQueryable(), cancellationToken)).AsNoTracking()
             .OrderByDescending(g => g.CreatedAt)
             .Take(50)
             .ToListAsync(cancellationToken);

@@ -43,6 +43,30 @@ public class CommunityDashboardController : ControllerBase
     [HttpGet("notifications")]
     public Task<IActionResult> Notifications() => Send(new ListDashboardNotificationsQuery { UserId = CallerId() });
 
+    [HttpPost("notifications/{id:long}/read")]
+    public Task<IActionResult> ReadNotification(long id) => Send(new Application.Features.CommunityDashboard.ReadNotification.ReadNotificationCommand
+        { UserId = CallerId(), NotificationId = id });
+
+    [HttpGet("matches")]
+    public Task<IActionResult> Matches([FromQuery] Application.Features.CommunityDashboard.MatchReports.MatchReportsQuery query)
+    {
+        query.UserId = CallerId();
+        return Send(query);
+    }
+
+    [HttpGet("questions")]
+    public Task<IActionResult> Questions([FromQuery] Shared.Requests.QuestionData.QuestionBankFilter filter) => Send(
+        new Application.Features.CommunityDashboard.LibraryQuestions.LibraryQuestionsQuery { UserId = CallerId(), Filter = filter });
+
+    [HttpGet("matches/{matchId:long}")]
+    public Task<IActionResult> Match(long matchId) => Send(new Application.Features.CommunityDashboard.MatchReportDetail.MatchReportDetailQuery
+        { UserId = CallerId(), MatchId = matchId });
+
+    [HttpGet("matches/{matchId:long}/players/{playerId:long}/answers")]
+    public Task<IActionResult> Answers(long matchId, long playerId, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        => Send(new Application.Features.CommunityDashboard.MatchAnswers.MatchAnswersQuery
+            { UserId = CallerId(), MatchId = matchId, PlayerId = playerId, Page = page, PageSize = pageSize });
+
     private async Task<IActionResult> Send<T>(IRequest<T> request, Func<T, object>? map = null)
     {
         var result = await _mediator.Send(request, HttpContext.RequestAborted);

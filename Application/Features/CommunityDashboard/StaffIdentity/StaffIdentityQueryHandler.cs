@@ -32,7 +32,7 @@ public class StaffIdentityQueryHandler : IRequestHandler<StaffIdentityQuery, Sta
         var grades = (await _projection.ClassesAsync(scope, ct)).Where(x => x.Status != "ARCHIVED")
             .Select(x => x.Grade).DistinctBy(x => x.Id).OrderBy(x => x.Value).Select(x => x.Name).ToList();
         return new StaffIdentityResponse { Id = request.UserId, CommunityId = scope.CommunityId, FullName = user!.Name,
-            Role = scope.IsOwner ? "COMMUNITY_ADMIN" : "TEACHER", Title = scope.IsOwner || grades.Count == 0 ? null : string.Join(", ", grades),
+            Role = scope.IsOwner ? "COMMUNITY_ADMIN" : scope.IsCoordinator ? "COORDINATOR" : "TEACHER", Title = scope.IsOwner || grades.Count == 0 ? null : string.Join(", ", grades),
             UnreadNotificationsCount = await _notifications.AsQueryable().CountAsync(x => x.CommunityId == scope.CommunityId &&
                 x.RecipientUserId == request.UserId && !x.IsRead, ct) };
     }

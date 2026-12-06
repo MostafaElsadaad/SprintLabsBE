@@ -23,7 +23,7 @@ public static class DashboardResponseMapper
             AvgHoursPerStudent = row.AvgHoursPerStudent ?? 0,
             Classes = row.Classes.Select(x => new
             {
-                x.Id, x.Name, Grade = x.Grade.Value, x.StudentsCount, NextSession = (DateTime?)null, x.TermProgress, x.Term
+                x.Id, x.Name, Grade = x.Grade.Value, x.StudentsCount, x.NextSession, x.TermProgress, x.Term
             })
         };
         return new
@@ -49,14 +49,14 @@ public static class DashboardResponseMapper
         {
             row.Id, row.Name, Grade = row.Grade.Value, row.TeacherName, row.CreatedAt,
             row.StudentsCount, AvgScore = row.AvgScore ?? 0, InactiveStudentsCount = row.InactiveStudentsCount ?? 0,
-            row.TermProgress, row.Term, ScorePeriod = ScoreReportingPeriod.Unavailable
+            row.TermProgress, row.Term, ScorePeriod = new ScoreReportingPeriod()
         };
         return new
         {
             row.Id, row.Name, Grade = new { row.Grade.Id, row.Grade.Name }, row.Status, row.Teachers,
             row.StudentsCount, AvgScore = row.AvgScore ?? 0, row.CreatedAt, row.LastActiveAt,
             StudentsPreview = row.StudentsPreview.Select(x => new { x.Id, x.FullName }),
-            row.TermProgress, row.Term, ScorePeriod = ScoreReportingPeriod.Unavailable
+            row.TermProgress, row.Term, ScorePeriod = new ScoreReportingPeriod()
         };
     }
 

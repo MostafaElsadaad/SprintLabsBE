@@ -45,7 +45,7 @@ public class CommunityLoginCommandHandler : IRequestHandler<CommunityLoginComman
             .Where(x => x.UserId == user.UserId &&
                         (x.Role == CommunityUserRole.Owner || x.Role == CommunityUserRole.Teacher) &&
                         (x.Status == CommunityUserStatus.Pending || x.Status == CommunityUserStatus.Active))
-            .Select(x => new { x.CommunityId, x.Role, x.Status, CommunityName = x.Community.Name, CommunityStatus = x.Community.Status })
+            .Select(x => new { x.CommunityId, x.Role, x.Status, x.TeacherTitle, CommunityName = x.Community.Name, CommunityStatus = x.Community.Status })
             .ToListAsync(cancellationToken);
         if (memberships.Select(x => x.CommunityId).Distinct().Count() > 1)
         {
@@ -77,12 +77,14 @@ public class CommunityLoginCommandHandler : IRequestHandler<CommunityLoginComman
         var accountType = membership.Role == CommunityUserRole.Owner
             ? AuthenticatedAccountType.CommunityAdmin
             : AuthenticatedAccountType.Teacher;
-        return await CreateResponseAsync(
+        var response = await CreateResponseAsync(
             user,
             accountType,
             new TeacherCommunityResponse { Id = membership.CommunityId, Name = membership.CommunityName },
             request.CreatedByIp,
             cancellationToken);
+        if (membership.Role == CommunityUserRole.Teacher && membership.TeacherTitle == "ACADEMIC_COORDINATOR") response.Role = "Coordinator";
+        return response;
     }
 
     private async Task<CommunityLoginResponse> CreateResponseAsync(

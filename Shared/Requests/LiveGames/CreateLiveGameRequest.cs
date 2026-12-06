@@ -3,6 +3,8 @@ namespace Shared.Requests.LiveGames;
 public class CreateLiveGameRequest
 {
     public string Title { get; set; } = "";
+    public long? ClassId { get; set; }
+    public DateTime? ScheduledAt { get; set; }
     public string Curriculum { get; set; } = "";
     public int Grade { get; set; }
     public string? Subject { get; set; }

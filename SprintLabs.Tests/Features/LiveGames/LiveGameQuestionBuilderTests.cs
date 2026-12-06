@@ -23,11 +23,11 @@ public class LiveGameQuestionBuilderTests
 {
     private const long Admin = 40;
 
-    private static IUserService Users()
+    private static Application.Features.LiveGames.Common.LiveGameAuthorization Users()
     {
         var users = new Mock<IUserService>();
         users.Setup(u => u.GetCurrentUser(Admin)).ReturnsAsync(new UserIdentityResponse { Id = Admin, IsPlatformAdmin = true, Status = "Active" });
-        return users.Object;
+        return new(users.Object, null!, null!);
     }
 
     private static QuestionDataRequest Mcq(string text, int lesson = 1) => new()

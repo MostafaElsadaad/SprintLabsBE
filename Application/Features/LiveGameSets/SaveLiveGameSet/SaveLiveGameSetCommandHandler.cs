@@ -14,14 +14,14 @@ using Shared.Responses.LiveGames;
 namespace Application.Features.LiveGameSets.SaveLiveGameSet;
 
 public class SaveLiveGameSetCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<LiveGameQuestionSet> repository,
     IQuestionDataService questions)
     : IRequestHandler<SaveLiveGameSetCommand, LiveGameQuestionSetResponse>
 {
     public async Task<LiveGameQuestionSetResponse> Handle(SaveLiveGameSetCommand command, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, command.AuthenticatedUserId);
+        await access.EnsureHostAsync(command.AuthenticatedUserId, cancellationToken);
         var request = command.Request ?? throw LiveGameQuestionNormalizer.BadRequest(ErrorMessage.InvalidInput);
         string name = (request.Name ?? "").Trim();
         string curriculum = (request.Curriculum ?? "").Trim();

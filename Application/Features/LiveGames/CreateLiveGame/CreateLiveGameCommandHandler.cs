@@ -16,7 +16,7 @@ using Shared.Responses.LiveGames;
 namespace Application.Features.LiveGames.CreateLiveGame;
 
 public class CreateLiveGameCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<LiveGame> liveGames,
     IQuestionDataService questions,
     ILiveGameStateStore state)
@@ -24,9 +24,12 @@ public class CreateLiveGameCommandHandler(
 {
     public async Task<LiveGameResponse> Handle(CreateLiveGameCommand command, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, command.AuthenticatedUserId);
+        await access.EnsureHostAsync(command.AuthenticatedUserId, cancellationToken);
 
         var request = command.Request;
+        await access.ValidateClassAsync(command.AuthenticatedUserId, request.ClassId, request.Grade, cancellationToken);
+        if (request.ScheduledAt.HasValue && (request.ScheduledAt.Value.Kind != DateTimeKind.Utc || request.ScheduledAt <= DateTime.UtcNow || request.ScheduledAt > DateTime.UtcNow.AddYears(1)))
+            throw BadRequest("Scheduled time must be a future UTC time within one year.");
         string title = (request.Title ?? "").Trim();
         if (title.Length == 0) title = "Live game";
         string curriculum = (request.Curriculum ?? "").Trim();
@@ -70,6 +73,7 @@ public class CreateLiveGameCommandHandler(
         var game = new LiveGame
         {
             Code = await CreateUniqueCodeAsync(cancellationToken),
+            ClassId = request.ClassId, ScheduledAt = request.ScheduledAt,
             Title = title,
             Status = LiveGameStatus.Lobby,
             Curriculum = curriculum,
