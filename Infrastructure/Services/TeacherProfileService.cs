@@ -28,7 +28,7 @@ public class TeacherProfileService : ITeacherProfileService
             (name != null && (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100)) ||
             (email != null && (string.IsNullOrWhiteSpace(email) || email.Trim().Length > 256 ||
                 !new System.ComponentModel.DataAnnotations.EmailAddressAttribute().IsValid(email.Trim()))) ||
-            (title != null && title != "TEACHER" && title != "LEAD_TEACHER")) throw Error(HttpStatusCode.BadRequest);
+            (title != null && title != "TEACHER" && title != "LEAD_TEACHER" && title != "ACADEMIC_COORDINATOR")) throw Error(HttpStatusCode.BadRequest);
         await using var transaction = _context.Database.IsRelational()
             ? await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct) : null;
         await StaffCommunityMembershipIntegrity.LockUserAsync(_context, teacherUserId, ct);

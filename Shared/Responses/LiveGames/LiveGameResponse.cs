@@ -5,6 +5,8 @@ namespace Shared.Responses.LiveGames;
 public class LiveGameResponse
 {
     public long Id { get; set; }
+    public long? ClassId { get; set; }
+    public DateTime? ScheduledAt { get; set; }
     public string Code { get; set; } = "";
     public string Title { get; set; } = "";
     public string Status { get; set; } = "";

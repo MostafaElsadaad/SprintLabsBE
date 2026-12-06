@@ -12,12 +12,12 @@ using Shared.Responses.LiveGames;
 
 namespace Application.Features.LiveGameSets.ListLiveGameSets;
 
-public class ListLiveGameSetsQueryHandler(IUserService users, IBaseRepository<LiveGameQuestionSet> repository)
+public class ListLiveGameSetsQueryHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IBaseRepository<LiveGameQuestionSet> repository)
     : IRequestHandler<ListLiveGameSetsQuery, List<LiveGameQuestionSetResponse>>
 {
     public async Task<List<LiveGameQuestionSetResponse>> Handle(ListLiveGameSetsQuery request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
         var query = repository.AsQueryable().AsNoTracking().Where(s => s.OwnerUserId == request.AuthenticatedUserId);
         if (request.LiveGameSetId.HasValue)
         {

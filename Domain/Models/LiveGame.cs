@@ -9,6 +9,9 @@ namespace Domain.Models;
 public class LiveGame
 {
     public long Id { get; set; }
+    public long? ClassId { get; set; }
+    public Class? Class { get; set; }
+    public DateTime? ScheduledAt { get; set; }
     public string Code { get; set; } = "";
     public string Title { get; set; } = "";
     public LiveGameStatus Status { get; set; } = LiveGameStatus.Lobby;

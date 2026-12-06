@@ -43,7 +43,7 @@ public class DashboardApiTests
         period.GetProperty("startDate").ValueKind.Should().Be(JsonValueKind.Null);
         period.GetProperty("endDate").ValueKind.Should().Be(JsonValueKind.Null);
         var detail = await Data(client, "/api/v1/Communities/classes/1");
-        detail.GetProperty("scorePeriod").GetProperty("type").GetString().Should().Be("UNAVAILABLE");
+        detail.GetProperty("scorePeriod").GetProperty("type").GetString().Should().Be("ALL_TIME");
     }
 
     [Fact]
@@ -157,7 +157,7 @@ public class DashboardApiTests
         Keys(detail, "id", "name", "grade", "teacherName", "createdAt", "studentsCount", "avgScore", "inactiveStudentsCount", "termProgress", "term", "scorePeriod");
         detail.GetProperty("teacherName").GetString().Should().Be("User 20");
         detail.GetProperty("avgScore").GetDecimal().Should().Be(0);
-        detail.GetProperty("inactiveStudentsCount").GetInt32().Should().Be(0);
+        detail.GetProperty("inactiveStudentsCount").GetInt32().Should().Be(1);
         var identity = await Data(client, "/api/v1/CommunityDashboard/me");
         Keys(identity, "id", "fullName", "role", "title", "unreadNotificationsCount");
         identity.GetProperty("title").GetString().Should().Be("Grade 7");

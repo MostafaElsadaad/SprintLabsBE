@@ -385,6 +385,9 @@ namespace Infrastructure.Migrations
                     b.Property<int>("BotCount")
                         .HasColumnType("int");
 
+                    b.Property<long?>("ClassId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(8)
@@ -423,6 +426,9 @@ namespace Infrastructure.Migrations
                     b.Property<string>("ResultJson")
                         .HasColumnType("longtext");
 
+                    b.Property<DateTime?>("ScheduledAt")
+                        .HasColumnType("datetime(6)");
+
                     b.Property<string>("ScopeJson")
                         .HasColumnType("longtext");
 
@@ -452,6 +458,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CreatedAt");
 
                     b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ClassId", "CreatedAt");
 
                     b.HasIndex("Code", "Status");
 
@@ -2771,11 +2779,18 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Models.LiveGame", b =>
                 {
+                    b.HasOne("Domain.Models.Class", "Class")
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Infrastructure.DataAccess.User", null)
                         .WithMany()
                         .HasForeignKey("CreatedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Class");
                 });
 
             modelBuilder.Entity("Domain.Models.LiveGameQuestionSet", b =>

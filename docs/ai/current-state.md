@@ -132,3 +132,34 @@ Atlas ZIP/media rollout is tracked in Noxed.EducationAuthoring PRs #13 and #14 (
 The requested coordinated game/diagnostics release design is saved, deferred and unimplemented, in specs/coordinated-question-releases/plan.md. Atlas has a matching deferred-plan note. The invariant is that no new release becomes playable until both services acknowledge identical prepared content; no direct writes to another service's database.
 
 Unity image rendering/preparation changes remain local on codex/question-images-vm. Native Unity/Mirror multiplayer/device validation and updated builds remain pending. Contracts: specs/question-images/api.md and frontend.md. Backend deployment evidence: https://github.com/MostafaElsadaad/SprintLabsBE/actions/runs/46688802937 .
+
+
+## 2026-12-04 — Dashboard completion staging preview
+
+Implemented in uncommitted codex/dashboard-completion worktrees: measured current-roster gameplay metrics, scoped match/participant/typed-answer reports, CSV, recipient-only notification read, coordinator identity/navigation and class hosting/scheduling. Teachers are restricted to assigned active classes; owner-designated ACADEMIC_COORDINATOR teacher memberships receive all active own-school classes without owner rights. LiveGame ClassId/ScheduledAt are nullable for legacy admin compatibility, with migration 20261204021356_AddClassHostedLiveGames. See specs/032-dashboard-completion/api.md and frontend.md.
+
+Staging backend and isolated static dashboard preview are deployed at https://staging-api.noxed.tech/dashboard/ . Production was untouched. Seeded two QA schools, nine staff identities, twelve synthetic reporting players, eight additive existing development-player enrollments, six typed bank questions and four synthetic completed matches/48 answers through normal trusted APIs. Credentials are kept outside Git in a restricted local operator file. Completion replay, school/class isolation and all nine browser logins were verified. Private matches award normal XP/gold but no RP.
+
+Release backend suite: 821 passed, 15 opt-in MySQL tests skipped. Dashboard: 124 passed, build successful, lint zero errors/one baseline warning. Global format check still has pre-existing failures. Matching Unity school/eligibility/reporting patch passed seven focused tests and a Development Linux dedicated-server build; it is NOT deployed, and a real two-client classroom match remains unverified. Game-server deployment needs explicit user approval. No commits/pushes/merges made. Proper staging-dashboard domain/CI remains deferred pending repository administrator access; the QA preview can be replaced by later CI deployments.
+
+
+## 2026-12-02 — Atlas image package published to staging game bank
+
+Explicitly published the live Atlas service export for context 01a1eaee-8527-756c-8849-f4af5d8fe44e through platform-admin PUT /api/v1/Question/bank at https://api.noxed.tech. All 28 question UUIDs and typed answer/image IDs were preserved: IG / Grade 7 / en / Science / Term 1, Unit 2 (1 question), Unit 5 (12), Unit 8 (15). Nine questions reference seven shared PNGs; the bytes stay on Atlas persistent storage. This was an API content publication, with no backend code/schema/deployment change and no diagnostics publication.
+
+Verified every canonical question against the Atlas export, every package question through anonymous game GET, count=10 behavior for all three units, image ID/URL projection for all nine image questions, and valid public image/png bytes for all seven assets. Question 8a7c0b2f-17a0-5a8c-900d-b75e7622bc38 is an image MCQ in Unit 5. Full non-secret publication/read-back evidence is outside Git at K:/Projects/SprintLab-Artifacts/EDU/Image/atlas-ready-20261202/.
+
+Unity inspection/image work is now merged through game PR #69, main 9aaeea415fff24defbbad931ee8360168f447b05 (supersedes the earlier local-only note). The current custom image UI still needs Unity/multiplayer/device validation; no build or play test was run during this publication. Handoff: specs/question-images/game-integration.md. Mapping/proposed answer times warrant education review; Atlas imports and game publications remain separate explicit operations.
+
+
+## 2026-12-03 — Grade 7 test fixture IDs rotated in both environments
+
+Owner explicitly requested fresh IDs for the current Grade 7 test copies so the original upload IDs can be reused. Production https://api.noxed.tech and staging https://staging-api.noxed.tech now share a new mapping for 28 IG / Grade 7 / en / Science / Term 1 questions, 96 typed answer IDs and seven PNG IDs. Atlas question copies had already been deleted; only their seven active image registrations/files were rekeyed in production and staging. Grade 8's deleted/reserved image records were left unchanged. Historic audit/upload records were not rewritten; a maintenance audit event was appended.
+
+Operation 77bab385-7679-4202-9638-328c41ccf75c used a successful rollback rehearsal, private database/PNG backups, and one cross-schema transaction with foreign-key checks enabled. No saved QuestionHistory or live-game snapshots referenced these fixtures. All question/answer columns were compared before/after reversing the new IDs; contents/timers are unchanged. Both anonymous game APIs return all 28 new question IDs, nine correct image links, and valid typed answer IDs; all seven PNGs were hash-verified at both origins. The original ZIP passes preview again in both Atlas environments, without reimporting it.
+
+The applied map, rollback/live verification, updated service export and game API snapshots are outside Git at K:/Projects/SprintLab-Artifacts/EDU/Image/identity-rotation-20261203/. The game developer handoff at specs/question-images/game-integration.md and the existing artifact Markdown now use the new IDs and an actual current MCQ response. Start a fresh match/reload the content lab to fetch the new IDs; existing in-memory question banks retain their old identifiers. No application code, migration or deployment was needed.
+
+## 2026-12-07 - Dashboard integration publication preparation
+
+Reconciled the pending classroom hosting/reporting changes with latest development, including Arabic mission titles. Release suite: 822 passed, 15 opt-in MySQL tests skipped. Design-time migration/model consistency check passed using Infrastructure as startup project without a live database connection. Includes scoped reports/typed answers, coordinator scope, class eligibility feed and nullable AddClassHostedLiveGames migration. Matching dashboard and Unity patches are published separately. Old term-reporting work was already delivered through PR53/039b712 and is not reintroduced from its stale branch. The Dec4 temporary legacy game-host production pairing ended on Dec6; gameserver.noxed.tech now targets staging-api while game.noxed.tech targets production. Full multiplayer acceptance remains a separate check.

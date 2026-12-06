@@ -25,7 +25,7 @@ public class ListDashboardTeachersQueryHandler : IRequestHandler<ListDashboardTe
         var scope = await _authorization.ResolveAsync(request.UserId, true, ct);
         DashboardPaging.Validate(request.PageNumber, request.PageSize);
         var descending = DashboardPaging.Descending(request.Sort, "name", "joinedAt");
-        if (request.Title != null && !new[] { "TEACHER", "LEAD_TEACHER" }.Contains(request.Title)) throw DashboardAuthorization.Invalid();
+        if (request.Title != null && !new[] { "TEACHER", "LEAD_TEACHER", "ACADEMIC_COORDINATOR" }.Contains(request.Title)) throw DashboardAuthorization.Invalid();
         if (request.Status != null && !new[] { "ACTIVE", "INACTIVE", "PENDING" }.Contains(request.Status)) throw DashboardAuthorization.Invalid();
         var rows = (await _projection.TeachersAsync(scope, ct)).AsEnumerable();
         if (request.Title != null) rows = rows.Where(x => x.Title == request.Title);

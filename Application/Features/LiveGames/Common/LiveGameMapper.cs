@@ -14,6 +14,8 @@ internal static class LiveGameMapper
         var response = new LiveGameResponse
         {
             Id = game.Id,
+            ClassId = game.ClassId,
+            ScheduledAt = game.ScheduledAt,
             Code = game.Code,
             Title = game.Title,
             Status = game.Status.ToString(),

@@ -14,7 +14,7 @@ using Shared.Responses.LiveGames;
 namespace Application.Features.LiveGames.StartLiveGame;
 
 public class StartLiveGameCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<LiveGame> liveGames,
     ILiveGameStateStore state,
     ILiveGameBroadcaster broadcaster)
@@ -22,11 +22,12 @@ public class StartLiveGameCommandHandler(
 {
     public async Task<LiveGameResponse> Handle(StartLiveGameCommand request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
-        var game = await liveGames.AsQueryable()
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
+        var game = await (await access.VisibleAsync(request.AuthenticatedUserId, liveGames.AsQueryable(), cancellationToken))
             .FirstOrDefaultAsync(g => g.Id == request.LiveGameId, cancellationToken)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
 
+        if (game.ScheduledAt > DateTime.UtcNow) throw new GenericException(ErrorCode.Failure, "This scheduled game is not due yet.", HttpStatusCode.Conflict);
         if (game.Status == LiveGameStatus.Running) return LiveGameMapper.Map(game, state);
         if (game.Status != LiveGameStatus.Lobby)
             throw new GenericException(ErrorCode.Failure, "This game has already ended.", HttpStatusCode.BadRequest);

@@ -40,7 +40,7 @@ public class DashboardReadTests
     public async Task Teacher_cannot_read_unassigned_foreign_or_archived_class(long id)
     {
         using var f = new DashboardFixture(); await f.SeedAsync();
-        var action = () => new GetDashboardClassQueryHandler(f.Authorization, f.Projection)
+        var action = () => new GetDashboardClassQueryHandler(f.Authorization, f.Projection, f.Gameplay)
             .Handle(new GetDashboardClassQuery { UserId = 20, ClassId = id }, default);
         (await action.Should().ThrowAsync<GenericException>()).Which.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
@@ -74,14 +74,14 @@ public class DashboardReadTests
     public async Task Dashboard_counts_current_roster_without_fabricating_gameplay()
     {
         using var f = new DashboardFixture(); await f.SeedAsync();
-        var row = await new StaffDashboardQueryHandler(f.Authorization, f.Projection, f.Repo<TeacherInvitation>(), f.Repo<StudentLicense>())
+        var row = await new StaffDashboardQueryHandler(f.Authorization, f.Projection, f.Repo<TeacherInvitation>(), f.Repo<StudentLicense>(), f.Gameplay, f.Repo<LiveGame>())
             .Handle(new StaffDashboardQuery { UserId = 10 }, default);
         row.TotalStudents.Should().Be(2);
         row.ActiveClasses.Should().Be(2);
         row.TeachersCount.Should().Be(2);
-        row.GameplayMetricsAvailable.Should().BeFalse();
-        row.GameplayHours.Should().BeNull();
-        row.SessionsThisWeek.Should().BeNull();
+        row.GameplayMetricsAvailable.Should().BeTrue();
+        row.GameplayHours.Should().Be(0);
+        row.SessionsThisWeek.Should().Be(0);
     }
 
     [Fact]
@@ -92,13 +92,13 @@ public class DashboardReadTests
         f.Context.TeacherClassAssignments.RemoveRange(f.Context.TeacherClassAssignments);
         f.Context.Classes.RemoveRange(f.Context.Classes);
         await f.Context.SaveChangesAsync();
-        var row = await new StaffDashboardQueryHandler(f.Authorization, f.Projection, f.Repo<TeacherInvitation>(), f.Repo<StudentLicense>())
+        var row = await new StaffDashboardQueryHandler(f.Authorization, f.Projection, f.Repo<TeacherInvitation>(), f.Repo<StudentLicense>(), f.Gameplay, f.Repo<LiveGame>())
             .Handle(new StaffDashboardQuery { UserId = 10 }, default);
         row.TotalStudents.Should().Be(0);
         row.ActiveClasses.Should().Be(0);
         row.Classes.Should().BeEmpty();
-        row.GameplayHours.Should().BeNull();
-        row.GameplayMetricsAvailable.Should().BeFalse();
+        row.GameplayHours.Should().Be(0);
+        row.GameplayMetricsAvailable.Should().BeTrue();
     }
 
     [Fact]

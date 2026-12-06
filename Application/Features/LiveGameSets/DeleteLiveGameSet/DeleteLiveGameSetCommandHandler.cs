@@ -11,12 +11,12 @@ using Shared.Exceptions;
 namespace Application.Features.LiveGameSets.DeleteLiveGameSet;
 
 /// <summary>Games already launched from a set keep their own copy of its questions.</summary>
-public class DeleteLiveGameSetCommandHandler(IUserService users, IBaseRepository<LiveGameQuestionSet> repository)
+public class DeleteLiveGameSetCommandHandler(Application.Features.LiveGames.Common.LiveGameAuthorization access, IBaseRepository<LiveGameQuestionSet> repository)
     : IRequestHandler<DeleteLiveGameSetCommand, bool>
 {
     public async Task<bool> Handle(DeleteLiveGameSetCommand command, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, command.AuthenticatedUserId);
+        await access.EnsureHostAsync(command.AuthenticatedUserId, cancellationToken);
         var set = await repository.AsQueryable()
             .FirstOrDefaultAsync(s => s.Id == command.LiveGameSetId && s.OwnerUserId == command.AuthenticatedUserId, cancellationToken)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);

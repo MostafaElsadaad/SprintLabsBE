@@ -88,7 +88,8 @@ public class DashboardProjection
         return memberships.Where(x => users.ContainsKey(x.UserId)).Select(m =>
         {
             var assignedIds = assignments.Where(a => a.TeacherUserId == m.UserId).Select(a => a.ClassId).ToHashSet();
-            var assignedClasses = m.Status == CommunityUserStatus.Active ? classes.Where(c => assignedIds.Contains(c.Id)).ToList() : new List<ClassView>();
+            var assignedClasses = m.Status == CommunityUserStatus.Active ? classes.Where(c => c.Status != "ARCHIVED" &&
+                (m.TeacherTitle == "ACADEMIC_COORDINATOR" || assignedIds.Contains(c.Id))).ToList() : new List<ClassView>();
             var events = activity.Where(a => a.TeacherUserId == m.UserId).ToList();
             var recent = events.Select(a => new ActivityView { Label = a.Label, At = a.CreatedAt })
                 .Append(new ActivityView { Label = "Joined community", At = m.CreatedAt })

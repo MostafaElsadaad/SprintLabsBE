@@ -18,7 +18,7 @@ namespace Application.Features.LiveGames.EndLiveGame;
 /// server ends the match on its next poll, then reports the final standings.
 /// </summary>
 public class EndLiveGameCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<LiveGame> liveGames,
     ILiveGameStateStore state,
     ILiveGameBroadcaster broadcaster)
@@ -26,8 +26,8 @@ public class EndLiveGameCommandHandler(
 {
     public async Task<LiveGameResponse> Handle(EndLiveGameCommand request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
-        var game = await liveGames.AsQueryable()
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
+        var game = await (await access.VisibleAsync(request.AuthenticatedUserId, liveGames.AsQueryable(), cancellationToken))
             .FirstOrDefaultAsync(g => g.Id == request.LiveGameId, cancellationToken)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
 

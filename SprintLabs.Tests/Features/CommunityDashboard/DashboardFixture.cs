@@ -21,6 +21,7 @@ internal sealed class DashboardFixture : IDisposable
     public Mock<IUserService> Users { get; } = new();
     public DashboardAuthorization Authorization { get; }
     public DashboardProjection Projection { get; }
+    public DashboardGameplay Gameplay { get; }
     public Application.Features.Communities.Students.Common.StudentRosterService StudentRoster { get; }
 
     public DashboardFixture(ApplicationDbContext? context = null)
@@ -34,9 +35,10 @@ internal sealed class DashboardFixture : IDisposable
             .ReturnsAsync((IEnumerable<long> ids, CancellationToken ct) =>
                 Context.Users.Where(x => ids.Contains(x.Id)).Select(x => new UserIdentityResponse
                 { Id = x.Id, Name = x.Name, Email = x.Email! }).ToList());
-        Authorization = new DashboardAuthorization(Users.Object, new CommunityAccessService(Repo<CommunityUser>()), Repo<TeacherClassAssignment>(), Repo<Class>());
+        Authorization = new DashboardAuthorization(Users.Object, new CommunityAccessService(Repo<CommunityUser>()), Repo<TeacherClassAssignment>(), Repo<Class>(), Repo<CommunityUser>());
         Projection = new DashboardProjection(Repo<Class>(), Repo<StudentLicense>(), Repo<Player>(),
             Repo<CommunityUser>(), Repo<TeacherClassAssignment>(), Repo<StaffActivity>(), Users.Object);
+        Gameplay = new(Repo<MatchPlayer>(), Repo<StudentLicense>());
         StudentRoster = new(Authorization, Projection, Repo<MatchPlayer>());
     }
 

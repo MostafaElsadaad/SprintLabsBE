@@ -14,7 +14,7 @@ using Shared.Responses.LiveGames;
 namespace Application.Features.LiveGames.AddLiveGameBot;
 
 public class AddLiveGameBotCommandHandler(
-    IUserService users,
+    Application.Features.LiveGames.Common.LiveGameAuthorization access,
     IBaseRepository<LiveGame> liveGames,
     ILiveGameStateStore state,
     ILiveGameBroadcaster broadcaster)
@@ -22,8 +22,8 @@ public class AddLiveGameBotCommandHandler(
 {
     public async Task<LiveGameResponse> Handle(AddLiveGameBotCommand request, CancellationToken cancellationToken)
     {
-        await AdminCommunityAuthorization.EnsurePlatformAdmin(users, request.AuthenticatedUserId);
-        var game = await liveGames.AsQueryable()
+        await access.EnsureHostAsync(request.AuthenticatedUserId, cancellationToken);
+        var game = await (await access.VisibleAsync(request.AuthenticatedUserId, liveGames.AsQueryable(), cancellationToken))
             .FirstOrDefaultAsync(g => g.Id == request.LiveGameId, cancellationToken)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
 
