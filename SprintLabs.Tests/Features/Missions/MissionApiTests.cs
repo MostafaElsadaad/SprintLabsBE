@@ -84,6 +84,42 @@ public class MissionApiTests
         client.DefaultRequestHeaders.Remove("X-Test-User"); client.DefaultRequestHeaders.Add("X-Test-User", "40");
         (await client.PostAsync("/api/v1/admin/missions/seed/game", null)).StatusCode.Should().Be(HttpStatusCode.OK);
     }
+    [Fact]
+    public async Task Game_catalogue_exposes_arabic_text_on_current_and_historical_missions()
+    {
+        using var f = new MissionFixture();
+        await f.SeedAsync();
+        await f.Service.SeedGameCatalogueAsync(40, default);
+        using var server = Server(f, null);
+        using var client = server.CreateClient();
+        client.DefaultRequestHeaders.Add("X-Test-User", "1");
+
+        var current = (await client.GetFromJsonAsync<JsonElement>("/api/v1/Missions/me")).GetProperty("data");
+        current.GetArrayLength().Should().Be(56);
+        foreach (var row in current.EnumerateArray())
+        {
+            row.TryGetProperty("titleAr", out var title).Should().BeTrue();
+            title.GetString().Should().MatchRegex("[\\u0600-\\u06ff]");
+            row.GetProperty("descriptionAr").GetString().Should().MatchRegex("[\\u0600-\\u06ff]");
+        }
+
+        var fog = current.EnumerateArray().Single(row =>
+            row.GetProperty("missionKey").GetString() == "game_v1_weekly_monster_fog");
+        fog.GetProperty("title").GetString().Should().Be("Defeat fog");
+        fog.GetProperty("titleAr").GetString().Should().Be("اهزم وحش الضباب");
+        var id = fog.GetProperty("playerMissionId").GetInt64();
+        var mission = f.Context.PlayerMissions.Single(row => row.Id == id);
+        mission.Status = Domain.Enums.PlayerMissionStatus.Completed;
+        mission.CompletedAt = DateTime.UtcNow;
+        await f.Context.SaveChangesAsync();
+
+        var history = (await client.GetFromJsonAsync<JsonElement>("/api/v1/Missions/me/history")).GetProperty("data");
+        history.GetArrayLength().Should().Be(1);
+        history[0].GetProperty("playerMissionId").GetInt64().Should().Be(id);
+        history[0].GetProperty("titleAr").GetString().Should().Be(fog.GetProperty("titleAr").GetString());
+        history[0].GetProperty("descriptionAr").GetString().Should().Be(fog.GetProperty("descriptionAr").GetString());
+    }
+
     private static TestServer Server(MissionFixture f, string? credential) => new(new WebHostBuilder()
         .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?> { ["GameServer:ApiKey"] = credential }))
         .ConfigureServices(services =>
