@@ -13,3 +13,7 @@ Load GET `/Missions/me` after authentication, on opening/refreshing the mission 
 History calls GET `/Missions/me/history?page=N&pageSize=30`; show completed/claimed entries, saved reward amounts and completion/claim date, with Previous/Next navigation. History does not grant anything and has no claim button; current claimable missions remain on their active board. No historical screen is implied for incomplete expired missions.
 
 Admin game provisioning uses POST `/admin/missions/seed/game`, not the demo seed. Future periods beyond current/next require another explicit seed or future scheduling work. No external scheduler or new admin frontend is added. Existing Monthly/Open content and old API contracts remain supported by the backend but are not shown on the new Weekly/Seasonal player boards.
+
+## Arabic mission text
+
+When the game's display language is Arabic, use `titleAr` and `descriptionAr` for mission content. Fall back to the corresponding default field when an Arabic field is missing. Refresh the display on language changes using the same loaded rows. This applies to Weekly, Seasonal and History, and to the lobby mission card and completion popup. Mission IDs, progress, reward amounts and claim actions use their existing fields.

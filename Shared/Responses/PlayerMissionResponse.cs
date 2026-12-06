@@ -6,6 +6,8 @@ public class PlayerMissionResponse
     public string MissionKey { get; set; } = "";
     public string Title { get; set; } = "";
     public string Description { get; set; } = "";
+    public string? TitleAr { get; set; }
+    public string? DescriptionAr { get; set; }
     public string Category { get; set; } = "";
     public string PeriodType { get; set; } = "";
     public int CurrentProgress { get; set; }

@@ -34,6 +34,8 @@ Older specs can describe earlier delivery stages. Resolve disagreements against 
 - Shop uses the existing Gold wallet and inventory. Permanent purchases require a stable requestId for retries and do not auto-equip. Asset keys map to bundled Unity assets. No default shop listings are automatically seeded.
 - Mission boxes and direct character shop listings are distinct. Do not convert existing non-character reward items through shop tooling.
 
+- 2026-12-06 local change: mission response mapping supplies optional Arabic titles and descriptions for built-in weekly, seasonal and demo missions by stable key. Existing player snapshots are localized on read without a migration or reseed. Unity selects Arabic text using the display locale.
+
 ## Recorded rollout and limits
 
 B2C setup and shop were merged through backend PR #44 into `development` as `741bc2d0d62b3aaaebeb09c1e102dcb27b1e94ab`. Staging workflow run `40801951920` succeeded on 2026-10-29. Both migrations and three example education pairs were verified. No shop seed or test purchase was executed during that deployment verification; recheck current content rather than assuming it remains empty.
