@@ -1,5 +1,17 @@
 # SprintLabs current state
 
+2026-12-13: Atlas catalog publication deployed to staging only from backend
+d0b2ff0, Atlas773b9a6 and Data b2cb089. Additive catalog and legacy-retirement
+migrations applied on Noxed_Game_Staging; Data uses a separate durable
+Noxed_Catalog_Staging database. Private catalog authentication/environment checks,
+existing grade7 reads, Atlas Publish frontend and matching schema checks passed.
+Ingestion is enabled for staging; strict legacy cutover remains false pending
+reviewed bulk publication/reconciliation. No question release was approved by the
+deployment, production containers were unchanged, and feature branches remain
+unmerged. Versioned images and previous containers/backups are retained under
+/opt/noxed-staging/catalog-release-20261213. Carry these feature commits/config
+into the next normal CI rollout; Data CI currently recreates its .env.
+
 2026-12-02 environment decision: existing public API/dashboard/Atlas are retained as production; new independent staging deployments are being provisioned on Oracle. See deploy/ENVIRONMENTS.md for explicit targets, full-snapshot initialization, isolated credentials, staging CI and manual production release. Dashboard staging is deferred; Learning Intelligence is untouched. New GCP production game VM exists at game.noxed.tech / 34.78.110.120; game runtime acceptance is tracked separately. Older notes calling api.noxed.tech staging describe the previous topology.
 
 Last documentation review: 2026-12-02. This is shared repository context. Verify current source, branches and environments before acting.
