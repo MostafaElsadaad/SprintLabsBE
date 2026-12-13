@@ -186,3 +186,25 @@ Unity PR75 merged classroom eligibility/community reporting and the deployment h
 Validation: backend822 passed/15 opt-in MySQL tests skipped; dashboard124 tests and production build passed, lint zero errors/one existing warning; scoped formatting passed. Full dashboard formatting remains baseline-failing on existing UTF-16 JSON examples/unrelated files. Atlas build/lint/three focused browser cases and CI real-MySQL/browser checks passed. Full device/multi-client classroom match acceptance remains outstanding.
 
 Original working copies and stashes were preserved. Local font caches, Firebase/iOS/signing/workstation configurations, generated output and superseded question/term experiments are excluded. The old local term-reporting commit was already delivered through PR53/039b712; the old dashboard deployment commit was superseded by the current production workflow. No credentials, customer data or private artifact files were published. The complete nonsecret publication receipt is outside Git under K:/Projects/SprintLab-Artifacts/Git/merge-pending-20261207.
+
+
+## 2026-12-13 - Atlas catalog publication gate (local)
+
+- Added private service-key `/internal/catalog` inventory, immutable release/chunk staging,
+  finalization/status/context and activation. Native typed validation/immutable publication
+  is reused; raw six-type Atlas source/taxonomy, PNG bytes and verified Data receipts are
+  retained. Activation requires exact committed Data receipt and transactional context
+  generation compare-and-swap; declared predecessors retire only from selection.
+- Managed staged/retired rows are always hidden from shared bank, journeys/lessons,
+  live-game pool and new library selection. History/by-ID and frozen in-flight content
+  remain available. Teacher private questions retain existing behavior. Legacy unmanaged
+  bank rows remain selectable until explicit EnforcePublishedQuestions cutover (false
+  by default); ingestion is disabled by default.
+- Backend serves retained immutable PNGs at `/media/catalog/questions/{id}.png` using
+  CatalogPublication:PublicAssetBaseUrl. No dependency on Atlas authoring media remains
+  for managed content. See specs/032-atlas-catalog-publication for API/frontend/rollout,
+  exact configuration and review-only SQL. No new packages/project references.
+- Catalog tests use SQLite relational transactions, TestServer, fake Data HTTP and the
+  shared six-type Arabic/false/8.125-second/PNG wire fixture. Final full Debug/Release suites: 847
+  passed, 15 pre-existing opt-in MySQL skipped; final verification is recorded in rollout
+  docs. No deployment or live migration application performed in this task.

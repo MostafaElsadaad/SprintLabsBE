@@ -54,7 +54,7 @@ public partial class QuestionDataService
         try { expected = LegacyQuestionConverter.Convert(pack); }
         catch (GenericException) { return null; }
         var ids = expected.Select(x => x.QuestionId).ToList();
-        var stored = await Questions().AsNoTracking().Where(x => ids.Contains(x.QuestionId)).ToDictionaryAsync(x => x.QuestionId, ct);
+        var stored = await EligibleQuestions().AsNoTracking().Where(x => ids.Contains(x.QuestionId)).ToDictionaryAsync(x => x.QuestionId, ct);
         if (stored.Count != expected.Count) return null;
         var results = new List<QuestionDataRequest>();
         foreach (var request in expected)
@@ -64,10 +64,10 @@ public partial class QuestionDataService
             if (!SameContent(stored[request.QuestionId], QuestionDataValidation.Question(request))) return null;
             results.Add(actual);
         }
-        return LegacyQuestionConverter.Project(pack, results);
+        return LegacyQuestionConverter.Project(pack, results, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl, CatalogImageUrl);
     }
 
-    private async Task<Guid> PublishCoreAsync(Question question, CancellationToken ct)
+    internal async Task<Guid> PublishCoreAsync(Question question, CancellationToken ct)
     {
         var existing = await Questions().AsNoTracking().SingleOrDefaultAsync(x => x.QuestionId == question.QuestionId, ct);
         if (existing != null)
@@ -81,7 +81,7 @@ public partial class QuestionDataService
         return question.QuestionId;
     }
 
-    private static bool SameContent(Question first, Question second)
+    internal static bool SameContent(Question first, Question second)
         => JsonSerializer.Serialize(QuestionDataMapping.Question(first)) == JsonSerializer.Serialize(QuestionDataMapping.Question(second));
 
     public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct)
@@ -104,6 +104,6 @@ public partial class QuestionDataService
             pageFilter.PageNumber++;
         }
         if (tx != null) await tx.CommitAsync(ct);
-        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl);
+        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl, CatalogImageUrl);
     }
 }

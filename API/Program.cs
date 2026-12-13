@@ -170,7 +170,8 @@ if (!app.Environment.IsDevelopment())
 }
 
 
-UnifiedLogger.UseMiddleware(app);
+API.Logging.CatalogRequestLogging.UseCatalogSafeRequestLogging(app,
+    branch => branch.UseMiddleware<Dsquares.Logging.Middleware.Request_Respons_Middleware>());
 app.UseMiddleware<GlobalExceptionHandler>();
 
 
