@@ -1,0 +1,31 @@
+# Atlas catalog publication API
+
+Private service contract v1, rooted `/internal/catalog`, JSON camelCase. Every endpoint below requires exactly one `X-Catalog-Key` header matching configured service key (at least 32 characters). Human JWTs, platform admin sessions and GameServer credentials do not substitute. Disabled or missing configuration fails closed. Responses are raw receipts, without the normal public API `data` envelope. Never send keys or answer-bearing source payloads from browsers, or include them in URLs/logs.
+
+| Method | Endpoint | Request | Success |
+|---|---|---|---|
+| POST | `/releases` | `{ "manifestJson": "<exact JSON string>", "manifestSha256": "<lowercase SHA256 of UTF8 string>" }` | Durable `staging` receipt |
+| PUT | `/releases/{publicationId}/chunks/{index}` | `{ "chunkJson": "<exact JSON string>", "chunkSha256": "<SHA256>" }` | Receipt with distinct received counts |
+| POST | `/releases/{publicationId}/finalize` | Empty | Durable `staged` receipt; no activation |
+| POST | `/releases/{publicationId}/activate` | Empty | `active` receipt after matching committed Data receipt and context generation CAS |
+| GET | `/releases/{publicationId}` | None | Persisted receipt; 404 if unknown |
+| GET | `/contexts/{contextId}` | None | `{contextId,environment,generation,activeQuestionIds}`; unseen context is generation 0 / empty |
+| POST | `/inventory` | `{environment,questions:[{questionId,sourceJson,sourceSha256}]}` | `{items:[{questionId,status,reason}]}`; status missing/identical/adoptable/conflict; read-only |
+
+A receipt contains `{publicationId,environment,contextId,manifestSha256,status,generation,questions:[{questionId,sourceSha256}],receivedQuestions,receivedAssets}`. The question list is the complete manifest list even while receiving chunks. Generation is 0 until activation, then the release's original activated generation, even after later releases. Identical create/chunk/finalize/activate retries reuse persisted identity, source, and generation. Changed manifest under one ID, changed chunk at one index, changed source under one question ID, or changed PNG under one image ID conflicts. An activated-release retry never reactivates a retired question.
+
+The exact manifest schema is fixed by the shared Atlas catalog v1 contract: schemaVersion=1, canonical publication/context/question UUIDs, exact environment, expectedGeneration >=0, 1..5000 distinct question entries with lowercase source hashes and optional explicit replacesQuestionId; complete taxonomy.context metadata UUIDs and curriculum/grade/language/subject/term, units/lessons/skills hierarchy; assets with image UUID/hash/length/contentType=image/png. Context identity, unit/lesson/skill ownership and numeric identity are immutable; unit/lesson titles and skill names may update while old snapshots remain immutable. A predecessor absent from backend does not prevent initial revision adoption. A predecessor belonging to another context conflicts.
+
+Raw chunk JSON is `{questions:[{questionId,sourceJson}],assets:[{imageId,pngBase64}]}`. Limits: 16 MiB outer HTTP body, 8 MiB raw JSON, 25 questions per chunk/inventory, PNG <=5 MiB, checked signature/header/dimensions/chunk checksums and complete stream chunks. Every question/asset must belong to the manifest. Source hash is over exact source UTF8, independently of native projection. Byte-identical items can recur in another chunk without duplicate storage. All manifest dependencies must be present before finalization.
+
+Source uses existing Atlas export fields and all six exact type names: MCQ, TrueOrFalse, FillBlank, Ordering, MatchingPairs, DragAndDrop. Metadata UUIDs and unitId/lessonId/Skill_Cluster_ID must match the manifest hierarchy. Child choice/item/pair/option IDs follow native printable ASCII stable IDs (1..80 characters), with global ownership scoped to child kind. Boolean/fill-blank values receive no invented IDs. Existing QuestionDataValidation and immutable PublishCore behavior validate native projection; equal unmanaged native authoritative fields are adoptable, conflicting UUID/child content is never overwritten. Exact source retains Arabic, array order, false values and decimal seconds.
+
+Activation GETs the configured Data origin `/internal/catalog/releases/{publicationId}`, using configured DataApiKey. Redirects are disabled. It checks ready status, publication/environment/context/manifest hash and exact question ID/hash set, then atomically changes selection eligibility, retires declared predecessors and advances context generation once. It persists the verified Data receipt. Missing/unavailable Data is 503; mismatched receipt or stale generation is 409. Data readiness never follows a request-supplied URL.
+
+Errors: 400 invalid size/hash/schema/type/taxonomy/source/asset or incomplete release; 401 missing/wrong service key; 404 unknown release; 409 immutable conflict/stale generation/concurrent state change; 503 disabled service or unavailable Data readiness. Safe messages do not expose keys or SQL. After ambiguous timeouts, GET the same publication and retry identical immutable requests. Stale generation requires a fresh preview and publication ID.
+
+Immutable public assets: `GET /media/catalog/questions/{imageId}.png` is anonymous, returns stored PNG with immutable caching (404 unknown), and remains available after retirement or disabling ingestion. Managed game ImageUrl uses `CatalogPublication:PublicAssetBaseUrl`; image-bearing activation requires valid configured HTTPS (or loopback HTTP) public directory. Managed images never fall back to Atlas. Legacy image URLs keep existing QuestionImages settings.
+
+New managed staged/retired questions are always hidden from shared-bank reads, journeys, lesson counts, auto-select pool, legacy pack projection and new library selection. History/by-ID reads and already frozen in-flight game content retain old question IDs and grading. Teacher private live-game questions retain their existing behavior.
+
+Configuration defaults and the explicit legacy cutover are documented in [rollout.md](rollout.md). This API does not expose publication controls to player/dashboard clients; Atlas owns content approval, orchestration and safe status UI.

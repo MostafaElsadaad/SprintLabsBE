@@ -51,6 +51,185 @@ namespace Infrastructure.Migrations
                     b.ToTable("BoxRewardEntries");
                 });
 
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogAsset", b =>
+                {
+                    b.Property<Guid>("ImageId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<byte[]>("PngBytes")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<string>("Sha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("ImageId");
+
+                    b.ToTable("CatalogAsset");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogChunk", b =>
+                {
+                    b.Property<Guid>("PublicationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ChunkJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ChunkSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("PublicationId", "Index");
+
+                    b.ToTable("CatalogChunk");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogContext", b =>
+                {
+                    b.Property<Guid>("ContextId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<long>("Generation")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("ContextId");
+
+                    b.ToTable("CatalogContext");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogQuestion", b =>
+                {
+                    b.Property<byte[]>("QuestionId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<bool>("Active")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid>("ContextId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("SourceJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("SourceSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("QuestionId");
+
+                    b.HasIndex("ContextId", "Active");
+
+                    b.ToTable("CatalogQuestion");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogRelease", b =>
+                {
+                    b.Property<Guid>("PublicationId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ContextId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("DataReceiptJson")
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("Environment")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<long>("Generation")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ManifestJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("ManifestSha256")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.HasKey("PublicationId");
+
+                    b.HasIndex("ContextId");
+
+                    b.ToTable("CatalogRelease");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogRetirement", b =>
+                {
+                    b.Property<byte[]>("QuestionId")
+                        .HasColumnType("binary(16)");
+
+                    b.Property<Guid>("ContextId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("PublicationId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("RetiredAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("QuestionId");
+
+                    b.HasIndex("ContextId");
+
+                    b.ToTable("CatalogRetirement");
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogTaxonomyNode", b =>
+                {
+                    b.Property<string>("Kind")
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("ContextId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("IdentityJson")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<long>("Number")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ParentId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Kind", "Id");
+
+                    b.HasIndex("ContextId");
+
+                    b.ToTable("CatalogTaxonomyNode");
+                });
+
             modelBuilder.Entity("Domain.Models.Class", b =>
                 {
                     b.Property<long>("Id")
@@ -2715,6 +2894,33 @@ namespace Infrastructure.Migrations
                     b.HasOne("Domain.Models.ShopProduct", null)
                         .WithMany("BoxRewards")
                         .HasForeignKey("ShopProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogChunk", b =>
+                {
+                    b.HasOne("Domain.Models.Catalog.CatalogRelease", null)
+                        .WithMany()
+                        .HasForeignKey("PublicationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogQuestion", b =>
+                {
+                    b.HasOne("Domain.Models.QuestionData.Question", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Models.Catalog.CatalogQuestion", "QuestionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Models.Catalog.CatalogRetirement", b =>
+                {
+                    b.HasOne("Domain.Models.QuestionData.Question", null)
+                        .WithOne()
+                        .HasForeignKey("Domain.Models.Catalog.CatalogRetirement", "QuestionId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

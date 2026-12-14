@@ -107,7 +107,7 @@ internal static class LegacyQuestionConverter
         return q;
     }
 
-    public static JsonElement Project(QuestionsJson pack, IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl)
+    public static JsonElement Project(QuestionsJson pack, IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl, Func<Guid,string?>? imageUrl = null)
     {
         var root = JsonNode.Parse(pack.PayloadJson)!;
         var source = root["Questions"]!.AsArray();
@@ -120,7 +120,7 @@ internal static class LegacyQuestionConverter
                 if (!Uri.TryCreate(imageBaseUrl.TrimEnd('/') + "/", UriKind.Absolute, out var origin) || origin.Scheme != "https" || !string.IsNullOrEmpty(origin.UserInfo))
                     throw QuestionDataService.Error("Question image delivery requires an HTTPS base URL.");
                 item["ImageId"] = imageId.ToString();
-                item["ImageUrl"] = new Uri(origin, imageId.ToString() + ".png").AbsoluteUri;
+                item["ImageUrl"] = imageUrl?.Invoke(imageId) ?? new Uri(origin, imageId.ToString() + ".png").AbsoluteUri;
             }
             data["Prompt"] = q.QuestionText; data["Timer"] = q.TimerSeconds;
             switch (q.QuestionType)
@@ -153,7 +153,7 @@ internal static class LegacyQuestionConverter
         return JsonSerializer.SerializeToElement(root);
     }
 
-    public static JsonElement ProjectBank(IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl)
+    public static JsonElement ProjectBank(IReadOnlyList<QuestionDataRequest> questions, string imageBaseUrl = DefaultImageBaseUrl, Func<Guid,string?>? imageUrl = null)
     {
         var items = new JsonArray();
         foreach (var q in questions)
@@ -162,7 +162,7 @@ internal static class LegacyQuestionConverter
                 _ => throw QuestionDataService.Error("Unsupported compatible question type.") };
             items.Add(new JsonObject { ["Type"] = type, [q.QuestionType] = new JsonObject() });
         }
-        return Project(new QuestionsJson { PayloadJson = new JsonObject { ["Questions"] = items }.ToJsonString() }, questions, imageBaseUrl);
+        return Project(new QuestionsJson { PayloadJson = new JsonObject { ["Questions"] = items }.ToJsonString() }, questions, imageBaseUrl, imageUrl);
     }
 
     private static List<string> Strings(JsonElement data, string name)

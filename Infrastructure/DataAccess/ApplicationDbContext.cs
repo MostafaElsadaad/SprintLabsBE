@@ -56,6 +56,7 @@ namespace Infrastructure.DataAccess
         {
             base.OnModelCreating(modelBuilder);
             MissionModelConfiguration.Configure(modelBuilder);
+            CatalogModelConfiguration.Configure(modelBuilder);
             ShopModelConfiguration.Configure(modelBuilder);
             QuestionDataModelConfiguration.Configure(modelBuilder, Database.IsMySql());
             modelBuilder.Entity<CrystalMessage>(e =>

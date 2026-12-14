@@ -46,6 +46,8 @@ namespace Infrastructure
             #endregion
 
             #region Binding
+            services.Configure<CatalogPublicationOptions>(configuration.GetSection(CatalogPublicationOptions.SectionName));
+            services.AddHttpClient<ICatalogPublicationService, CatalogPublicationService>(client => client.Timeout = TimeSpan.FromSeconds(15)).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
             services.Configure<BitbucketOptions>(configuration.GetSection("Bitbucket"));
             services.Configure<GoogleCloudStorageOptions>(configuration.GetSection("GoogleCloudStorage"));
             services.Configure<JWTOptions>(configuration.GetSection("JWTOptions"));
