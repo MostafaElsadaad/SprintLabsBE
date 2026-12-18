@@ -12,10 +12,10 @@ namespace Infrastructure.Services;
 
 public partial class QuestionDataService
 {
-    private IQueryable<Question> EligibleQuestions()
+    private IQueryable<Question> EligibleQuestions(bool publishedOnly = false)
     {
         var managed = context.Set<CatalogQuestion>();
-        var enforce = configuration?.GetValue<bool>("CatalogPublication:EnforcePublishedQuestions") == true;
+        var enforce = publishedOnly || configuration?.GetValue<bool>("CatalogPublication:EnforcePublishedQuestions") == true;
         return Questions().Where(q => !context.Set<CatalogRetirement>().Any(r => r.QuestionId == q.QuestionId) && (managed.Any(c => c.QuestionId == q.QuestionId && c.Active) || (!enforce && !managed.Any(c => c.QuestionId == q.QuestionId))));
     }
     private async Task<List<QuestionDataRequest>> MapCatalogAsync(List<Question> rows, CancellationToken ct)

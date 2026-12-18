@@ -23,8 +23,8 @@ public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository
             request.Grade is < 7 or > 12 || string.IsNullOrWhiteSpace(curriculum) || curriculum.Length > 120 ||
             string.IsNullOrWhiteSpace(language) || language.Length > 40)
             throw PlayerSetupPolicy.Error(HttpStatusCode.BadRequest);
-        var options = await mediator.Send(new GetSetupOptionsQuery(), cancellationToken);
-        if (!options.EducationOptions.Any(x => x.Curriculum == curriculum && x.Language == language) ||
+        var options = await mediator.Send(new GetSetupOptionsQuery { UserId = request.UserId }, cancellationToken);
+        if (!options.EducationOptions.Any(x => x.Curriculum == curriculum && x.Language == language && x.Grades.Contains(request.Grade)) ||
             gender != null && !options.Genders.Contains(gender))
             throw PlayerSetupPolicy.Error(HttpStatusCode.BadRequest);
         // Validate the whole form before mutating the tracked player; wallet/account fields are never assigned.

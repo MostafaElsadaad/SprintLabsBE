@@ -1,5 +1,9 @@
 # SprintLabs current state
 
+## 2026-12-18 - Player setup curriculum visibility
+
+Signup reads active Atlas grades via the setup and Journey endpoints. Eg National maps to Egyptian National Curriculum for 7-10 and The Egyptian Baccalaureate for 11. The game still reads Journeys anonymously, so existing accounts retain legacy Journeys. See specs/029-b2c-player-setup/api.md. Production has 8,708 active questions for grades 7, 9 and 10. Grades 8 and 11 await publication. No Unity update or migration is required.
+
 ## 2026-12-18 · Match history and Atlas release
 
 Production and staging now use backend code at 96189c8 on release/catalog-match-history. The opt-in hosted publisher sends one confirmed event per human player after completion commits. The independent receipt worker validates environment, event, player and match before recording the analytics reply. MatchHistoryBroker__ReceiveAnalytics enables that receiver. Apply the outbox, both catalog migrations and MatchAnalyticsReceipts. The paired Data worker code is 9e28c7d. Keep broker access private with separate credentials and virtual hosts per environment. Existing feature branches remain independent.

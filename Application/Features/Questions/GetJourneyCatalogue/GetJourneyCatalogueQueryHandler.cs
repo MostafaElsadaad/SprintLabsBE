@@ -2,9 +2,25 @@ using Domain.Services;
 using MediatR;
 using Shared.Responses;
 namespace Application.Features.Questions.GetJourneyCatalogue;
-public sealed class GetJourneyCatalogueQueryHandler(IQuestionDataService service)
+public sealed class GetJourneyCatalogueQueryHandler(IQuestionDataService service, IUserService users)
     : IRequestHandler<GetJourneyCatalogueQuery, List<JourneyOptionResponse>>
 {
-    public Task<List<JourneyOptionResponse>> Handle(GetJourneyCatalogueQuery request, CancellationToken ct)
-        => service.GetJourneyCatalogueAsync(ct);
+    public async Task<List<JourneyOptionResponse>> Handle(GetJourneyCatalogueQuery request, CancellationToken ct)
+    {
+        var catalogue = await service.GetJourneyCatalogueAsync(ct);
+        // Hosts must submit the original bank keys to the dashboard live-game APIs.
+        if (request.UserId is long id && await users.GetCurrentUser(id) is { } user &&
+            (user.IsPlatformAdmin || user.IsTeacherAccount))
+            return catalogue;
+
+        // The installed game and dedicated server read this list anonymously. Keep legacy
+        // Journeys intact. Only the authenticated setup endpoint decides who may select them.
+        var journeys = await service.GetPlayerJourneysAsync(ct);
+        catalogue.AddRange(journeys.DistinctBy(x => (x.Curriculum, x.Grade, x.Subject, x.Unit))
+            .Select(x => new JourneyOptionResponse
+            {
+                Curriculum = x.Curriculum, Grade = x.Grade, Subject = x.Subject, Unit = x.Unit
+            }));
+        return catalogue;
+    }
 }

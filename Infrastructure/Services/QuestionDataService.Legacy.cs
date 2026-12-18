@@ -84,7 +84,7 @@ public partial class QuestionDataService
     internal static bool SameContent(Question first, Question second)
         => JsonSerializer.Serialize(QuestionDataMapping.Question(first)) == JsonSerializer.Serialize(QuestionDataMapping.Question(second));
 
-    public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct)
+    public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly = false)
     {
         if (filter.Count is < 1 or > 2000)
             throw Error("Question count must be 1..2000.");
@@ -97,7 +97,7 @@ public partial class QuestionDataService
             PageNumber = 1, PageSize = Math.Min(filter.Count ?? 200, 200) };
         while (true)
         {
-            var page = await GetBankAsync(pageFilter, ct);
+            var page = await GetBankAsync(pageFilter, ct, playerOnly);
             if (!filter.Count.HasValue && page.Total > 2000) throw Error("Compatible packs are limited to 2000 questions; use the paged bank API.");
             all.AddRange(page.Items.Take((filter.Count ?? 2000) - all.Count));
             if (all.Count >= Math.Min(page.Total, filter.Count ?? 2000) || page.Items.Count == 0) break;

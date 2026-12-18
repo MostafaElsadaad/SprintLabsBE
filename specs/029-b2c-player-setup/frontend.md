@@ -15,7 +15,7 @@
 | UI field | API field | Rule |
 |---|---|---|
 | Name / nickname | `nickname` | Required; trim; 1–100 characters; no control characters. This is the game player name. |
-| Grade | `grade` | Dropdown from `data.grades`; integer 7–12, not a Grade database ID. Replace mock “Grade 3” from the screenshot. |
+| Grade | `grade` | Filter Journey grades by the exact selected curriculum and intersect with `data.grades`. |
 | Education | `curriculum` | Distinct curriculum strings from `data.educationOptions`. |
 | Language | `language` | Options only from pairs matching the selected curriculum. Clear an incompatible language when curriculum changes. |
 | Gender | `gender` | Use the choices from `data.genders` in first-time setup, with localized labels. Send the selected API value. |
@@ -44,13 +44,13 @@ Content-Type: application/json
 {
   "nickname": "Space Explorer",
   "grade": 7,
-  "curriculum": "Egyptian National",
-  "language": "English",
+  "curriculum": "Egyptian National Curriculum",
+  "language": "en",
   "gender": "female"
 }
 ```
 
-Use actual option strings returned by the backend; question-bank curricula/languages can add further choices. Successful responses use `data` inside the usual BaseResponse envelope. Full response/error examples are in [api.md](api.md).
+Use the exact setup options and the anonymous Journey list together. The app chooses the academic language per curriculum independently of its UI locale. Successful responses use `data` inside the usual BaseResponse envelope. Full response/error examples are in [api.md](api.md).
 
 ## State and error handling
 
@@ -71,5 +71,5 @@ Use actual option strings returned by the backend; question-bank curricula/langu
 5. Another account cannot read/change this player's setup by submitting userId/playerProfileId.
 6. Active/pending community student: skip B2C form; POST denied with 403.
 7. Switch accounts while loading/saving: no draft or result leaks between accounts.
-
-Delivery: B2C and shop implementations are integrated on `codex/coin-shop`; Unity integration remains separate. Example curricula are seeded by the migration. Their availability does not guarantee a populated question bank for every selected grade.
+8. Confirm that National grades 7 to 10 and Baccalaureate grade 11 appear only after their Atlas releases activate. Check that Event, DUMMY and test banks are absent on a fresh account.
+9. Confirm a completed legacy player still enters the lobby and a signed-in dashboard administrator still sees the original bank keys.

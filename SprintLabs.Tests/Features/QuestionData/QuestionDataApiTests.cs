@@ -5,6 +5,8 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Domain.Models.Catalog;
+using Shared.Responses;
 using API.Authentication;
 using API.Controllers;
 using API.Exceptions;
@@ -30,6 +32,48 @@ namespace Compass.Tests.Features.QuestionData;
 
 public class QuestionDataApiTests
 {
+    [Theory]
+    [InlineData(7, PlayerJourney.National, PlayerJourney.Baccalaureate)]
+    [InlineData(11, PlayerJourney.Baccalaureate, PlayerJourney.National)]
+    public async Task Game_labels_resolve_to_published_questions_and_dashboard_keeps_original_keys(
+        int grade, string label, string wrongLabel)
+    {
+        await using var f = await QuestionDataServiceTests.Fixture.CreateAsync();
+        var q = QuestionDataTypesTests.Question("TrueOrFalse");
+        q.Grade = grade;
+        q.Curriculum = PlayerJourney.NationalKey;
+        await f.Service.PublishAsync(40, q, default);
+        var legacy = QuestionDataTypesTests.Question("TrueOrFalse");
+        legacy.Curriculum = "Event"; legacy.Grade = grade;
+        await f.Service.PublishAsync(40, legacy, default);
+        var managed = new CatalogQuestion { QuestionId = q.QuestionId, ContextId = Guid.NewGuid(),
+            SourceJson = JsonSerializer.Serialize(q, new JsonSerializerOptions(JsonSerializerDefaults.Web)) };
+        f.Context.Set<CatalogQuestion>().Add(managed);
+        await f.Context.SaveChangesAsync();
+        using var server = Server(f, null); using var client = server.CreateClient();
+        var route = $"/api/v1/Question?grade={grade}&unit=1&subject=Science&curriculum=";
+        async Task<string?[]> Names() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/Question/journeys"))
+            .GetProperty("data").EnumerateArray().Select(x => x.GetProperty("curriculum").GetString()).ToArray();
+        Assert.DoesNotContain(label, await Names());
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(route + label)).StatusCode);
+        managed.Active = true;
+        await f.Context.SaveChangesAsync();
+        var names = await Names();
+        Assert.Contains(label, names);
+        Assert.Contains("Event", names);
+        Assert.DoesNotContain(wrongLabel, names);
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(route + wrongLabel)).StatusCode);
+        var data = await client.GetFromJsonAsync<JsonElement>(route + label);
+        var question = Assert.Single(data.GetProperty("data").GetProperty("payloadJson").GetProperty("Questions").EnumerateArray());
+        Assert.Equal(q.QuestionId.ToString(), question.GetProperty("QuestionId").GetString());
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(route + "Event")).StatusCode);
+        client.DefaultRequestHeaders.Add("X-Test-User", "40");
+        var admin = await Names();
+        Assert.Contains(PlayerJourney.NationalKey, admin);
+        Assert.Contains("Event", admin);
+        Assert.DoesNotContain(label, admin);
+    }
+
     [Fact]
     public async Task Game_get_reads_all_six_types_even_when_the_legacy_table_is_absent()
     {

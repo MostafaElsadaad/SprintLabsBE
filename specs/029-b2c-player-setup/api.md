@@ -14,8 +14,8 @@ All endpoints use existing SprintLabs JWT bearer authentication and API version 
     "playerProfileId": 23,
     "nickname": "Space Explorer",
     "grade": 7,
-    "curriculum": "Egyptian National",
-    "language": "English",
+    "curriculum": "Egyptian National Curriculum",
+    "language": "en",
     "gender": "female",
     "isCommunityManaged": false,
     "requiresSetup": false
@@ -37,12 +37,11 @@ Community management is determined server-side by a non-revoked student license 
 ```json
 {
   "data": {
-    "grades": [7, 8, 9, 10, 11, 12],
+    "grades": [7, 9, 10],
     "genders": ["male", "female"],
     "educationOptions": [
-      { "curriculum": "Egyptian National", "language": "Arabic" },
-      { "curriculum": "Egyptian National", "language": "English" },
-      { "curriculum": "IG", "language": "English" }
+      { "curriculum": "Egyptian National Curriculum", "language": "ar" },
+      { "curriculum": "Egyptian National Curriculum", "language": "en" }
     ]
   },
   "message": "Success",
@@ -51,7 +50,11 @@ Community management is determined server-side by a non-revoked student license 
 }
 ```
 
-Actual options are the distinct union of the seeded pairs and curriculum/language pairs in the new Questions table for grades 7–12. Values are trimmed, sorted and deduplicated. Submit the exact returned strings. The migration inserts the three examples above; no fake questions are inserted. Grades are the supported values, not community Grade row IDs. A selectable example does not guarantee questions exist for every grade/unit.
+New profiles get grades from active, non-retired Atlas releases under `Eg National`. Grades 7 through 10 use `Egyptian National Curriculum`. Grade 11 uses `The Egyptian Baccalaureate`. An empty, staged or retired grade contributes no choice. Academic language codes apply per curriculum. The seeded education pairs no longer populate signup. Completed legacy profiles keep their own curriculum, language and grade options in settings. School management is unchanged.
+
+**GET `/api/v1/Question/journeys`** accepts an anonymous request with no body. The success envelope contains rows with `curriculum`, `grade`, `subject` and `unit`. Intersect these rows with setup options by exact curriculum name and grade. Legacy rows remain available for existing players. Authenticated platform administrators and teachers receive the original catalogue keys for host tools. The shared list remains publicly readable.
+
+**GET `/api/v1/Question?curriculum=Egyptian%20National%20Curriculum&grade=7&subject=Science&unit=1`** accepts the player label without authentication and returns the existing game pack. A label resolves only for its matching grades and active Atlas rows. An empty selection returns 404. Invalid filters return 400. Existing bank keys and the trusted game-server API are unchanged.
 
 ## Save setup
 
@@ -61,13 +64,13 @@ Actual options are the distinct union of the seeded pairs and curriculum/languag
 {
   "nickname": "Space Explorer",
   "grade": 7,
-  "curriculum": "Egyptian National",
-  "language": "English",
+  "curriculum": "Egyptian National Curriculum",
+  "language": "en",
   "gender": "female"
 }
 ```
 
-Returns HTTP 200 with the same setup envelope above and `requiresSetup=false` after successful persistence. All four values are required. Nickname is trimmed, 1–100 characters, no control characters; duplicates allowed. Grade must be an integer 7–12. Curriculum (max 120) and language (max 40) must be a returned pair. Strings are trimmed before comparison. Null, blank, unknown choices and wrong types are rejected. Validation finishes before any player field is changed.
+Returns HTTP 200 with the same setup envelope above and `requiresSetup=false` after successful persistence. All four values are required. Nickname is trimmed, 1–100 characters, no control characters; duplicates allowed. Grade must belong to the selected curriculum at save time. The alternate PATCH /api/v1/PlayerProfiles/me route also rejects invalid grade changes for these labels with HTTP 400. Curriculum (max 120) and language (max 40) must be a returned pair. Strings are trimmed before comparison. Null, blank, unknown choices and wrong types are rejected. Validation finishes before any player field is changed.
 
 Nickname is the existing `Players.Name`, not a second name column. Curriculum and language are new nullable columns; grade reuses `Players.Grade`. Saving does not change account/legal/Google name, XP, gold, rank, pictures or community records. Repeating the same form is safe; later valid B2C form saves may update these four fields. There is no separate completed timestamp/flag. A normal save requires one database SaveChanges operation. Existing GET `/api/v1/Users/me/player-profile` also returns the new `curriculum` and `language` and the selected nickname as `name`.
 

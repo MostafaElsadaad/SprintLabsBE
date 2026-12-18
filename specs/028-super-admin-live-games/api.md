@@ -23,7 +23,7 @@ questionsAsked, currentQuestion {number, type, text, openedAt, correctCount, wro
 players [{playerProfileId, displayName, connected, score, correctAnswers, wrongAnswers, currentAnswer (correct|wrong|null), rank}],
 activity [{at, message}]`. Times are UTC.
 
-Curriculum/grade/subject/unit options come from the existing anonymous `GET /api/v1/Question/journeys`.
+Curriculum/grade/subject/unit options come from the existing `GET /api/v1/Question/journeys`. Send the dashboard bearer token to receive original bank keys without game signup labels.
 
 ## SignalR hub
 

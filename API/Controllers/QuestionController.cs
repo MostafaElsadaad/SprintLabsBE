@@ -27,10 +27,13 @@ namespace API.Controllers
         }
 
 
-        [HttpGet("journeys"), AllowAnonymous]
+        [HttpGet("journeys"), AllowAnonymous, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> Journeys(CancellationToken ct)
         {
-            var options = await _mediator.Send(new Application.Features.Questions.GetJourneyCatalogue.GetJourneyCatalogueQuery(), ct);
+            var options = await _mediator.Send(new Application.Features.Questions.GetJourneyCatalogue.GetJourneyCatalogueQuery
+            {
+                UserId = long.TryParse(User.FindFirst("userId")?.Value, out var id) ? id : null
+            }, ct);
             return Ok(new BaseResponse<List<JourneyOptionResponse>>(options, ErrorMessage.Success, HttpStatusCode.OK, ErrorCode.Success));
         }
 
