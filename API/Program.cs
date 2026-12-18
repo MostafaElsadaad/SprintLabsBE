@@ -107,6 +107,7 @@ builder.Services.AddIdentityCore<User>(options =>
     .AddTokenProvider<PasswordResetTokenProvider>("TeacherPasswordReset");
 builder.Services.AddApplicationServices(builder.Configuration);
 builder.Services.AddInfrastructureServices(builder.Configuration);
+builder.Services.AddHostedService<API.BackgroundServices.MatchHistoryOutboxWorker>();
 builder.Services.AddAuthentication().AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions,
     API.Authentication.GameServerAuthenticationHandler>(API.Authentication.GameServerAuthenticationHandler.SchemeName, _ => { });
 builder.Services.AddHttpClient();

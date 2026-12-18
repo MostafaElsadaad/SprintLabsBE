@@ -27,6 +27,7 @@ namespace Infrastructure.DataAccess
         public DbSet<MatchPlayer> MatchPlayers { get; set; }
         public DbSet<MatchQuestionResult> MatchQuestionResults { get; set; }
         public DbSet<MatchRewardResult> MatchRewardResults { get; set; }
+        public DbSet<MatchHistoryOutboxMessage> MatchHistoryOutboxMessages { get; set; }
         public DbSet<PlayerXpLog> PlayerXpLogs { get; set; }
         public DbSet<PlayerRankLog> PlayerRankLogs { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -55,6 +56,7 @@ namespace Infrastructure.DataAccess
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+            MatchHistoryOutboxModelConfiguration.Configure(modelBuilder);
             MissionModelConfiguration.Configure(modelBuilder);
             CatalogModelConfiguration.Configure(modelBuilder);
             ShopModelConfiguration.Configure(modelBuilder);

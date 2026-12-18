@@ -12,6 +12,34 @@ unmerged. Versioned images and previous containers/backups are retained under
 /opt/noxed-staging/catalog-release-20261213. Carry these feature commits/config
 into the next normal CI rollout; Data CI currently recreates its .env.
 
+## 2026-12-12 - Match history broker integration (local feature branch)
+
+`feature/match-history-broker` stages one immutable event per human player in the
+match-completion transaction. An opt-in hosted worker uses RabbitMQ publisher
+confirmations, mandatory routing and a leased retryable outbox. The paired data
+branch stores manually acknowledged, deduplicated inbox receipts without creating
+students or invoking analytics. Noor owns those next steps. See the
+[handoff](../../specs/033-match-history-broker/NOOR-HANDOFF.md) for schema, contract,
+configuration and rollout instructions. Apply the additive outbox migration before
+running the new backend, even with publishing disabled. Capture is always active;
+old completed matches are not backfilled.
+
+Full local suites: backend 840 passed/20 skipped; data 353 passed/9 skipped,
+4 xfailed/7 xpassed (existing baseline statuses). Five C# AMQP tests and two Python
+cross-language worker tests separately passed against an isolated local RabbitMQ
+4.4 broker. Live MySQL/staging acceptance remains unverified. User approved pinned
+RabbitMQ.Client 7.3.0 and Pika 1.5.1. No push, merge, deployment, live schema change
+or publication; owner review is required before rollout.
+
+The burst refinement reuses a singleton publisher connection/confirmed channel,
+serializes channel access and reconnects after failed sessions. The data compose
+profile supports `MATCH_HISTORY_CONSUMER_REPLICAS` (default one) and enforces shared
+MySQL inbox storage. A 300-history/6,000-answer burst from ten concurrent thirty-human
+match completions passed with two real receiver processes, interruption recovery
+and all-event duplicate replay. See
+[burst verification](../../specs/033-match-history-broker/burst-verification.md)
+for local measurements and the deferred in-flight confirmation-cancellation test.
+
 2026-12-02 environment decision: existing public API/dashboard/Atlas are retained as production; new independent staging deployments are being provisioned on Oracle. See deploy/ENVIRONMENTS.md for explicit targets, full-snapshot initialization, isolated credentials, staging CI and manual production release. Dashboard staging is deferred; Learning Intelligence is untouched. New GCP production game VM exists at game.noxed.tech / 34.78.110.120; game runtime acceptance is tracked separately. Older notes calling api.noxed.tech staging describe the previous topology.
 
 Last documentation review: 2026-12-02. This is shared repository context. Verify current source, branches and environments before acting.

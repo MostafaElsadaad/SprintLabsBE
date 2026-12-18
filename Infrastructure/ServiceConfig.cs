@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -52,6 +53,18 @@ namespace Infrastructure
             services.Configure<GoogleCloudStorageOptions>(configuration.GetSection("GoogleCloudStorage"));
             services.Configure<JWTOptions>(configuration.GetSection("JWTOptions"));
             services.Configure<TeacherAuthenticationOptions>(configuration.GetSection("TeacherAuthentication"));
+            services.AddOptions<MatchHistoryBrokerOptions>()
+                .Bind(configuration.GetSection(MatchHistoryBrokerOptions.SectionName))
+                .Validate(x => !string.IsNullOrEmpty(x.EnvironmentName) && System.Text.RegularExpressions.Regex.IsMatch(x.EnvironmentName,
+                    "^[a-z0-9._-]{1,64}$"), "MatchHistoryBroker:EnvironmentName must be a stable lowercase environment identity.")
+                .Validate(x => !x.Enabled || Uri.TryCreate(x.ConnectionUri, UriKind.Absolute, out var uri) &&
+                    (uri.Scheme == "amqp" || uri.Scheme == "amqps"), "MatchHistoryBroker requires a private AMQP connection URI when enabled.")
+                .Validate(x => !string.IsNullOrWhiteSpace(x.Exchange) && !string.IsNullOrWhiteSpace(x.RoutingKey),
+                    "MatchHistoryBroker exchange and routing key are required.")
+                .Validate(x => x.PollIntervalSeconds is >= 1 and <= 300 && x.PublishTimeoutSeconds is >= 1 and <= 60 &&
+                    x.LeaseSeconds >= x.PublishTimeoutSeconds + 30 && x.LeaseSeconds <= 600,
+                    "MatchHistoryBroker polling, publish timeout or lease duration is invalid.")
+                .ValidateOnStart();
             services.Configure<EmailOptions>(configuration.GetSection("Email"));
             services.Configure<FrontendOptions>(configuration.GetSection("Frontend"));
             services.Configure<DevelopmentAuthenticationOptions>(configuration.GetSection(DevelopmentAuthenticationOptions.SectionName));
@@ -83,6 +96,9 @@ namespace Infrastructure
             services.AddScoped<ILevelProgressionService, LevelProgressionService>();
             services.AddScoped<IRpRankCalculationService, RpRankCalculationService>();
             services.AddScoped<IMatchProgressionService, MatchProgressionService>();
+            services.AddSingleton<IMatchHistoryEventPublisher, RabbitMqMatchHistoryPublisher>();
+            services.AddScoped<MatchHistoryOutboxDispatcher>();
+            services.TryAddSingleton<TimeProvider>(TimeProvider.System);
             services.AddScoped<IQuestionDataService, QuestionDataService>();
             services.AddScoped<IMissionService, MissionService>();
             services.AddSingleton<ILiveGameStateStore, LiveGameStateStore>();
