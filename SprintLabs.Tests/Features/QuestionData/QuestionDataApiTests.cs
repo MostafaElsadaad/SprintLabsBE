@@ -78,6 +78,29 @@ public class QuestionDataApiTests
     }
 
     [Fact]
+    public async Task British_Journeys_accept_either_name_and_admin_retains_the_storage_key()
+    {
+        await using var f = await QuestionDataServiceTests.Fixture.CreateAsync();
+        var q = QuestionDataTypesTests.Question("TrueOrFalse");
+        q.Curriculum = "IG";
+        await f.Service.PublishAsync(40, q, default);
+        using var server = Server(f, null); using var client = server.CreateClient();
+        async Task<string?[]> Names() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/Question/journeys"))
+            .GetProperty("data").EnumerateArray().Select(x => x.GetProperty("curriculum").GetString()).ToArray();
+        Assert.Contains("British (IGCSE)", await Names());
+        Assert.DoesNotContain("IG", await Names());
+        foreach (var label in new[] { "IG", "British (IGCSE)" })
+        {
+            var data = await client.GetFromJsonAsync<JsonElement>("/api/v1/Question?grade=7&curriculum=" + Uri.EscapeDataString(label));
+            var item = Assert.Single(data.GetProperty("data").GetProperty("payloadJson").GetProperty("Questions").EnumerateArray());
+            Assert.Equal(q.QuestionId.ToString(), item.GetProperty("QuestionId").GetString());
+        }
+        client.DefaultRequestHeaders.Add("X-Test-User", "40");
+        Assert.Contains("IG", await Names());
+        Assert.DoesNotContain("British (IGCSE)", await Names());
+    }
+
+    [Fact]
     public async Task Game_get_reads_all_six_types_even_when_the_legacy_table_is_absent()
     {
         await using var f = await QuestionDataServiceTests.Fixture.CreateAsync();

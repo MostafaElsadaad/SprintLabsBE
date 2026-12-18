@@ -129,7 +129,7 @@ public class PlayerSetupTests
         pairs.Select(x => x.GetProperty("language").GetString()).Should().Equal("ar", "en");
         pairs.Should().OnlyContain(x => x.GetProperty("curriculum").GetString() == PlayerJourney.National);
         (await c.PostAsJsonAsync(Route, Valid(grade: 8))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
-        foreach (var name in new[] { "DUMMY", "Event", "IG", "Eg National", PlayerJourney.Baccalaureate })
+        foreach (var name in new[] { "DUMMY", "Event", "IG", "British (IGCSE)", "Eg National", PlayerJourney.Baccalaureate })
             (await c.PostAsJsonAsync(Route, new { nickname = "Player", grade = 7, curriculum = name, language = "en" }))
                 .StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
@@ -171,6 +171,36 @@ public class PlayerSetupTests
         result.EnsureSuccessStatusCode();
         await db.Entry(player).ReloadAsync();
         player.Curriculum.Should().Be("Egyptian National");
+    }
+
+    [Theory]
+    [InlineData("IG")]
+    [InlineData("British (IGCSE)")]
+    public async Task British_profiles_see_the_new_name_and_keep_the_IG_key(string submitted)
+    {
+        using var f = new Fixture(); await f.SeedAsync();
+        using var db = f.Context();
+        var player = await db.Players.SingleAsync(x => x.Id == 100);
+        player.Curriculum = "IG";
+        player.Language = "en";
+        player.Grade = 8;
+        AddQuestion(db, "IG", 7);
+        await db.SaveChangesAsync();
+        using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
+        foreach (var path in new[] { Route, "/api/v1/Users/me/player-profile" })
+        {
+            var profile = (await c.GetFromJsonAsync<JsonElement>(path)).GetProperty("data");
+            profile.GetProperty("curriculum").GetString().Should().Be("British (IGCSE)");
+            if (path == Route) profile.GetProperty("requiresSetup").GetBoolean().Should().BeFalse();
+        }
+        var options = (await c.GetFromJsonAsync<JsonElement>("/api/v1/PlayerProfiles/setup-options")).GetProperty("data");
+        options.GetProperty("educationOptions")[0].GetProperty("curriculum").GetString().Should().Be("British (IGCSE)");
+        options.GetProperty("grades").EnumerateArray().Select(x => x.GetInt32()).Should().Equal(7, 8);
+        var result = await c.PostAsJsonAsync(Route, new { nickname = "Explorer", grade = 7, curriculum = submitted, language = "en" });
+        result.EnsureSuccessStatusCode();
+        await db.Entry(player).ReloadAsync();
+        player.Curriculum.Should().Be("IG");
+        player.Grade.Should().Be(7);
     }
 
     [Fact]

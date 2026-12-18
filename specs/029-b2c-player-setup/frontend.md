@@ -1,5 +1,8 @@
 # Game developer handoff: first-login B2C profile setup
 
+Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+
+
 ## When to show the screen
 
 1. Complete the existing Firebase/development-account login and obtain the SprintLabs access token.

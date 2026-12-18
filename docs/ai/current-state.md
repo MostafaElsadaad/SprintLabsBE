@@ -1,5 +1,8 @@
 # SprintLabs current state
 
+Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+
+
 ## 2026-12-18 - Player setup curriculum visibility
 
 Signup reads active Atlas grades via the setup and Journey endpoints. Eg National maps to Egyptian National for 7-10 and The Egyptian Baccalaureate for 11. The game still reads Journeys anonymously, so existing accounts retain legacy Journeys. See specs/029-b2c-player-setup/api.md. Production has 15,891 active questions across grades 7 through 11. The previous game label Egyptian National Curriculum remains accepted for older profiles and requests. No Unity update or migration is required.

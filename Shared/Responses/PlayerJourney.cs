@@ -7,8 +7,18 @@ public sealed record PlayerJourney(string Curriculum, int Grade, string Subject,
     public const string NationalKey = "Eg National";
     public const string Baccalaureate = "The Egyptian Baccalaureate";
 
+    public const string BritishKey = "IG";
+    public const string British = "British (IGCSE)";
+
     // Old profile rows and in-flight requests may still carry the original game label.
-    public static string? CurrentLabel(string? value) => value == PreviousNational ? National : value;
+    public static string? CurrentLabel(string? value) => value switch
+    {
+        PreviousNational => National,
+        BritishKey => British,
+        _ => value
+    };
+
+    public static string? StoredCurriculum(string? value) => value == British ? BritishKey : value;
 
     public static string DisplayName(int grade) => grade == 11 ? Baccalaureate : National;
 }

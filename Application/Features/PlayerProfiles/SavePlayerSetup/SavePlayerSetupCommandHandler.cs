@@ -31,7 +31,7 @@ public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository
         // Validate the whole form before mutating the tracked player; wallet/account fields are never assigned.
         player.Name = nickname;
         player.Grade = request.Grade;
-        player.Curriculum = curriculum;
+        player.Curriculum = PlayerJourney.StoredCurriculum(curriculum);
         player.Language = language;
         if (gender != null)
             player.Gender = gender;

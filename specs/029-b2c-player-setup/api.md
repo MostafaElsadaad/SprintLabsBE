@@ -1,5 +1,8 @@
 # B2C player setup API
 
+Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+
+
 Integrated with the coin shop on `codex/coin-shop`. Requires migration `20261028230451_AddB2CPlayerSetup` before `20261029005140_AddCoinShop`.
 
 All endpoints use existing SprintLabs JWT bearer authentication and API version 1. JWT `userId` selects the player; do not submit a user or player ID. Routes also accept the existing `player-profiles` controller alias. Every success uses the existing envelope `data`, `message`, `statusCode`, `errorCode` (Success = 1).

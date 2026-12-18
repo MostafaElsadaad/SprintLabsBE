@@ -18,12 +18,12 @@ public class GetSetupOptionsQueryHandler(IQuestionDataService questions, IPlayer
             PlayerJourney.CurrentLabel(player.Curriculum) is not (PlayerJourney.National or PlayerJourney.Baccalaureate))
         {
             var catalogue = await questions.GetJourneyCatalogueAsync(cancellationToken);
-            var grades = catalogue.Where(x => x.Curriculum == player.Curriculum && x.Grade is >= 7 and <= 12)
+            var grades = catalogue.Where(x => x.Curriculum == PlayerJourney.StoredCurriculum(player.Curriculum) && x.Grade is >= 7 and <= 12)
                 .Select(x => x.Grade).Append(player.Grade!.Value).Distinct().Order().ToArray();
             return new GetSetupOptionsResponse
             {
                 Grades = grades,
-                EducationOptions = [new() { Curriculum = player.Curriculum!, Language = player.Language!, Grades = grades }]
+                EducationOptions = [new() { Curriculum = PlayerJourney.CurrentLabel(player.Curriculum)!, Language = player.Language!, Grades = grades }]
             };
         }
 

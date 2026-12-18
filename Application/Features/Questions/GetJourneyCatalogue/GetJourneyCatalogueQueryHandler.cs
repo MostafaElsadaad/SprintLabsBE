@@ -15,6 +15,10 @@ public sealed class GetJourneyCatalogueQueryHandler(IQuestionDataService service
 
         // The installed game and dedicated server read this list anonymously. Keep legacy
         // Journeys intact. Only the authenticated setup endpoint decides who may select them.
+        foreach (var row in catalogue)
+            if (row.Curriculum == PlayerJourney.BritishKey)
+                row.Curriculum = PlayerJourney.British;
+
         var journeys = await service.GetPlayerJourneysAsync(ct);
         catalogue.AddRange(journeys.DistinctBy(x => (x.Curriculum, x.Grade, x.Subject, x.Unit))
             .Select(x => new JourneyOptionResponse

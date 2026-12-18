@@ -19,7 +19,7 @@ public class GetQuestionsQueryHandler(IQuestionDataService questionData)
                 HttpStatusCode.BadRequest);
 
         var filter = request.Filter ?? new QuestionBankFilter { Grade = request.Grade };
-        filter.Curriculum = PlayerJourney.CurrentLabel(filter.Curriculum);
+        filter.Curriculum = PlayerJourney.StoredCurriculum(PlayerJourney.CurrentLabel(filter.Curriculum));
         var usePlayerLabel = filter.Curriculum is PlayerJourney.National or PlayerJourney.Baccalaureate;
         var payload = await questionData.ProjectBankAsync(filter, cancellationToken, playerOnly: usePlayerLabel)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
