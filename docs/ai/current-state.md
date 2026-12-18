@@ -1,5 +1,14 @@
 # SprintLabs current state
 
+## 2026-12-18 · Match history and Atlas release
+
+Production and staging now use backend code at 96189c8 on release/catalog-match-history. The opt-in hosted publisher sends one confirmed event per human player after completion commits. The independent receipt worker validates environment, event, player and match before recording the analytics reply. MatchHistoryBroker__ReceiveAnalytics enables that receiver. Apply the outbox, both catalog migrations and MatchAnalyticsReceipts. The paired Data worker code is 9e28c7d. Keep broker access private with separate credentials and virtual hosts per environment. Existing feature branches remain independent.
+
+Atlas publication is enabled for its own environment. Production publication requires explicit owner approval. No new production questions were published by this rollout. Preserve existing legacy questions while reconciling shared IDs. The result is stored on the outbox row. No client UI change is included.
+
+Release tests passed 867 with 20 opt-in skips. An isolated round trip verified confirmed delivery, student creation, duplicate suppression, diagnosis after 100 answers and retry when a question became available. Synthetic inputs began at the outbox. A live production match is still an acceptance check.
+
+
 2026-12-13: Atlas catalog publication deployed to staging only from backend
 d0b2ff0, Atlas773b9a6 and Data b2cb089. Additive catalog and legacy-retirement
 migrations applied on Noxed_Game_Staging; Data uses a separate durable
