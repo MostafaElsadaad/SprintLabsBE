@@ -769,6 +769,12 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(36)
                         .HasColumnType("varchar(36)");
 
+                    b.Property<DateTime?>("AnalyticsReceivedAtUtc")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("AnalyticsResultJson")
+                        .HasColumnType("longtext");
+
                     b.Property<int>("Attempts")
                         .HasColumnType("int");
 

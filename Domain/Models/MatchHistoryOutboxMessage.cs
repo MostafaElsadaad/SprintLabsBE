@@ -13,4 +13,6 @@ public class MatchHistoryOutboxMessage
     public string? LeaseId { get; set; }
     public DateTime? LeaseUntilUtc { get; set; }
     public string? LastFailureType { get; set; }
+    public string? AnalyticsResultJson { get; set; }
+    public DateTime? AnalyticsReceivedAtUtc { get; set; }
 }
