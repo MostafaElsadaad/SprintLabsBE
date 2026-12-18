@@ -14,7 +14,7 @@ All endpoints use existing SprintLabs JWT bearer authentication and API version 
     "playerProfileId": 23,
     "nickname": "Space Explorer",
     "grade": 7,
-    "curriculum": "Egyptian National Curriculum",
+    "curriculum": "Egyptian National",
     "language": "en",
     "gender": "female",
     "isCommunityManaged": false,
@@ -40,8 +40,8 @@ Community management is determined server-side by a non-revoked student license 
     "grades": [7, 9, 10],
     "genders": ["male", "female"],
     "educationOptions": [
-      { "curriculum": "Egyptian National Curriculum", "language": "ar" },
-      { "curriculum": "Egyptian National Curriculum", "language": "en" }
+      { "curriculum": "Egyptian National", "language": "ar" },
+      { "curriculum": "Egyptian National", "language": "en" }
     ]
   },
   "message": "Success",
@@ -50,11 +50,11 @@ Community management is determined server-side by a non-revoked student license 
 }
 ```
 
-New profiles get grades from active, non-retired Atlas releases under `Eg National`. Grades 7 through 10 use `Egyptian National Curriculum`. Grade 11 uses `The Egyptian Baccalaureate`. An empty, staged or retired grade contributes no choice. Academic language codes apply per curriculum. The seeded education pairs no longer populate signup. Completed legacy profiles keep their own curriculum, language and grade options in settings. School management is unchanged.
+New profiles get grades from active, non-retired Atlas releases under `Eg National`. Grades 7 through 10 use `Egyptian National`. Grade 11 uses `The Egyptian Baccalaureate`. An empty, staged or retired grade contributes no choice. Academic language codes apply per curriculum. Older requests using the previous game label `Egyptian National Curriculum` resolve to `Egyptian National`. Profile reads and saves use the current label. The seeded education pairs no longer populate signup. Completed legacy profiles keep their own curriculum, language and grade options in settings. School management is unchanged.
 
 **GET `/api/v1/Question/journeys`** accepts an anonymous request with no body. The success envelope contains rows with `curriculum`, `grade`, `subject` and `unit`. Intersect these rows with setup options by exact curriculum name and grade. Legacy rows remain available for existing players. Authenticated platform administrators and teachers receive the original catalogue keys for host tools. The shared list remains publicly readable.
 
-**GET `/api/v1/Question?curriculum=Egyptian%20National%20Curriculum&grade=7&subject=Science&unit=1`** accepts the player label without authentication and returns the existing game pack. A label resolves only for its matching grades and active Atlas rows. An empty selection returns 404. Invalid filters return 400. Existing bank keys and the trusted game-server API are unchanged.
+**GET `/api/v1/Question?curriculum=Egyptian%20National&grade=7&subject=Science&unit=1`** accepts the player label without authentication and returns the existing game pack. A label resolves only for its matching grades and active Atlas rows. An empty selection returns 404. Invalid filters return 400. Existing bank keys and the trusted game-server API are unchanged.
 
 ## Save setup
 
@@ -64,7 +64,7 @@ New profiles get grades from active, non-retired Atlas releases under `Eg Nation
 {
   "nickname": "Space Explorer",
   "grade": 7,
-  "curriculum": "Egyptian National Curriculum",
+  "curriculum": "Egyptian National",
   "language": "en",
   "gender": "female"
 }

@@ -44,7 +44,7 @@ Content-Type: application/json
 {
   "nickname": "Space Explorer",
   "grade": 7,
-  "curriculum": "Egyptian National Curriculum",
+  "curriculum": "Egyptian National",
   "language": "en",
   "gender": "female"
 }

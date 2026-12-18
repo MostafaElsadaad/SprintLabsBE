@@ -69,7 +69,7 @@ Use Swagger or an HTTP client with the target environment's **platform-admin JWT
 | Weekly/seasonal game missions | `POST /api/v1/admin/missions/seed/game` | Repeat-safe current/next week and calendar-quarter activations; inspect contract for rewards/dates |
 | Publish relational question | `PUT /api/v1/Question/bank` | Preserve shared UUID and typed answer IDs; complete request in question contract |
 | Import legacy pack | `POST /api/v1/Question/bank/import-legacy/{packId}` | Validates/copies, retains source; repeat-safe for unchanged content |
-| Player signup | Active Atlas releases under Eg National | Grades 7 through 10 appear as Egyptian National Curriculum and Grade 11 as The Egyptian Baccalaureate. Existing profiles keep their choices. |
+| Player signup | Active Atlas releases under Eg National | Grades 7 through 10 appear as Egyptian National and Grade 11 as The Egyptian Baccalaureate. Existing profiles keep their choices. |
 | Development players | Startup with development authentication flags | Eight known accounts, preserving progression on reseed; disabled in Production |
 | Local platform admin | `PlatformAdminSeed:Username`, `Email`, `Password`, optional `Name` | Startup creates an admin when required values are provided; does not promote existing non-admins |
 

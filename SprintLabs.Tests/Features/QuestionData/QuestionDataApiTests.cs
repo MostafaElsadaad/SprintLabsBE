@@ -60,6 +60,9 @@ public class QuestionDataApiTests
         await f.Context.SaveChangesAsync();
         var names = await Names();
         Assert.Contains(label, names);
+        Assert.DoesNotContain(PlayerJourney.PreviousNational, names);
+        Assert.Equal(grade == 11 ? HttpStatusCode.NotFound : HttpStatusCode.OK,
+            (await client.GetAsync(route + PlayerJourney.PreviousNational)).StatusCode);
         Assert.Contains("Event", names);
         Assert.DoesNotContain(wrongLabel, names);
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(route + wrongLabel)).StatusCode);

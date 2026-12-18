@@ -15,7 +15,7 @@ public class GetSetupOptionsQueryHandler(IQuestionDataService questions, IPlayer
         // its own curriculum, but cannot grant that choice to another account.
         var player = await players.GetByUserIdAsync(request.UserId);
         if (player != null && !PlayerSetupPolicy.Map(player, false).RequiresSetup &&
-            player.Curriculum is not (PlayerJourney.National or PlayerJourney.Baccalaureate))
+            PlayerJourney.CurrentLabel(player.Curriculum) is not (PlayerJourney.National or PlayerJourney.Baccalaureate))
         {
             var catalogue = await questions.GetJourneyCatalogueAsync(cancellationToken);
             var grades = catalogue.Where(x => x.Curriculum == player.Curriculum && x.Grade is >= 7 and <= 12)

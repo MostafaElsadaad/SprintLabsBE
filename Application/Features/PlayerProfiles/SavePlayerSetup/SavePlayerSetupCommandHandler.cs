@@ -5,6 +5,7 @@ using Domain.Models;
 using Domain.Repositories;
 using Domain.Services;
 using MediatR;
+using Shared.Responses;
 namespace Application.Features.PlayerProfiles.SavePlayerSetup;
 
 public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository players,
@@ -16,7 +17,7 @@ public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository
         if (await PlayerSetupPolicy.IsCommunityManagedAsync(player, licenses, cancellationToken))
             throw PlayerSetupPolicy.Error(HttpStatusCode.Forbidden);
         var nickname = request.Nickname?.Trim();
-        var curriculum = request.Curriculum?.Trim();
+        var curriculum = PlayerJourney.CurrentLabel(request.Curriculum?.Trim());
         var language = request.Language?.Trim();
         var gender = request.Gender?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(nickname) || nickname.Length > 100 || nickname.Any(char.IsControl) ||

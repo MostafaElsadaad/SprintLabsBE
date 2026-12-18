@@ -2,7 +2,7 @@
 
 ## 2026-12-18 - Player setup curriculum visibility
 
-Signup reads active Atlas grades via the setup and Journey endpoints. Eg National maps to Egyptian National Curriculum for 7-10 and The Egyptian Baccalaureate for 11. The game still reads Journeys anonymously, so existing accounts retain legacy Journeys. See specs/029-b2c-player-setup/api.md. Production has 8,708 active questions for grades 7, 9 and 10. Grades 8 and 11 await publication. No Unity update or migration is required.
+Signup reads active Atlas grades via the setup and Journey endpoints. Eg National maps to Egyptian National for 7-10 and The Egyptian Baccalaureate for 11. The game still reads Journeys anonymously, so existing accounts retain legacy Journeys. See specs/029-b2c-player-setup/api.md. Production has 15,891 active questions across grades 7 through 11. The previous game label Egyptian National Curriculum remains accepted for older profiles and requests. No Unity update or migration is required.
 
 ## 2026-12-18 · Match history and Atlas release
 

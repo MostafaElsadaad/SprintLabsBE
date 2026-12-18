@@ -35,7 +35,7 @@ public class PlayerSetupTests
 {
     private const string Route = "/api/v1/PlayerProfiles/me/setup";
     private static object Valid(string nickname = "Space Explorer", int grade = 7, string? gender = null) => new
-        { nickname, grade, curriculum = "Egyptian National Curriculum", language = "en", gender };
+        { nickname, grade, curriculum = "Egyptian National", language = "en", gender };
 
     [Fact]
     public async Task First_login_requires_setup_then_save_roundtrips_without_changing_account_or_wallet()
@@ -50,12 +50,12 @@ public class PlayerSetupTests
         saved.GetProperty("requiresSetup").GetBoolean().Should().BeFalse();
         saved.GetProperty("nickname").GetString().Should().Be("Space Explorer");
         saved.GetProperty("grade").GetInt32().Should().Be(7);
-        saved.GetProperty("curriculum").GetString().Should().Be("Egyptian National Curriculum");
+        saved.GetProperty("curriculum").GetString().Should().Be("Egyptian National");
         saved.GetProperty("language").GetString().Should().Be("en");
         saved.GetProperty("gender").GetString().Should().Be("female");
         var profile = (await c.GetFromJsonAsync<JsonElement>("/api/v1/Users/me/player-profile")).GetProperty("data");
         profile.GetProperty("name").GetString().Should().Be("Space Explorer");
-        profile.GetProperty("curriculum").GetString().Should().Be("Egyptian National Curriculum");
+        profile.GetProperty("curriculum").GetString().Should().Be("Egyptian National");
         using var db = f.Context();
         (await db.Players.SingleAsync(x => x.Id == 100)).Gold.Should().Be(5);
         (await db.Players.SingleAsync(x => x.Id == 100)).Experience.Should().Be(50);
@@ -87,10 +87,10 @@ public class PlayerSetupTests
     }
 
     [Theory]
-    [InlineData("", "Egyptian National Curriculum", "en")]
+    [InlineData("", "Egyptian National", "en")]
     [InlineData("Test", "Unknown", "en")]
     [InlineData("Test", "IG", "Arabic")]
-    [InlineData("Test", "Egyptian National Curriculum", "Unknown")]
+    [InlineData("Test", "Egyptian National", "Unknown")]
     public async Task Invalid_or_unlisted_values_are_rejected(string nickname, string curriculum, string language)
     {
         using var f = new Fixture(); await f.SeedAsync(); using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
@@ -144,6 +144,33 @@ public class PlayerSetupTests
         var settings = (await c.GetFromJsonAsync<JsonElement>(Route)).GetProperty("data");
         settings.GetProperty("curriculum").GetString().Should().Be(PlayerJourney.Baccalaureate);
         (await c.PatchAsJsonAsync("/api/v1/PlayerProfiles/me", new { grade = 7 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task Previous_national_label_still_loads_and_saves_with_the_current_Journey_name()
+    {
+        using var f = new Fixture(); await f.SeedAsync();
+        using var db = f.Context();
+        var player = await db.Players.SingleAsync(x => x.Id == 100);
+        player.Curriculum = "Egyptian National Curriculum";
+        player.Language = "en";
+        player.Grade = 7;
+        await db.SaveChangesAsync();
+        using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
+        foreach (var path in new[] { Route, "/api/v1/Users/me/player-profile" })
+        {
+            var profile = (await c.GetFromJsonAsync<JsonElement>(path)).GetProperty("data");
+            profile.GetProperty("curriculum").GetString().Should().Be("Egyptian National");
+            if (path == Route) profile.GetProperty("requiresSetup").GetBoolean().Should().BeFalse();
+        }
+        var options = (await c.GetFromJsonAsync<JsonElement>("/api/v1/PlayerProfiles/setup-options")).GetProperty("data");
+        options.GetProperty("educationOptions")[0].GetProperty("curriculum").GetString().Should().Be("Egyptian National");
+        (await c.PatchAsJsonAsync("/api/v1/PlayerProfiles/me", new { grade = 11 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var result = await c.PostAsJsonAsync(Route, new { nickname = "Explorer", grade = 7,
+            curriculum = "Egyptian National Curriculum", language = "en" });
+        result.EnsureSuccessStatusCode();
+        await db.Entry(player).ReloadAsync();
+        player.Curriculum.Should().Be("Egyptian National");
     }
 
     [Fact]
@@ -218,7 +245,7 @@ public class PlayerSetupTests
     public async Task Caller_identity_is_authoritative_and_nickname_is_trimmed_without_wallet_write()
     {
         using var f = new Fixture(); await f.SeedAsync(); using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
-        (await c.PostAsJsonAsync(Route, new { nickname = "  Star  ", grade = 7, curriculum = " Egyptian National Curriculum ", language = "en", userId = 11, playerProfileId = 200, gold = 99999 })).EnsureSuccessStatusCode();
+        (await c.PostAsJsonAsync(Route, new { nickname = "  Star  ", grade = 7, curriculum = " Egyptian National ", language = "en", userId = 11, playerProfileId = 200, gold = 99999 })).EnsureSuccessStatusCode();
         using var db = f.Context();
         (await db.Players.SingleAsync(x => x.Id == 100)).Name.Should().Be("Star");
         (await db.Players.SingleAsync(x => x.Id == 100)).Gold.Should().Be(5);
