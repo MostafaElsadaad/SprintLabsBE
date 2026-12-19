@@ -21,9 +21,12 @@ namespace API.Controllers
     public class QuestionController : ControllerBase
     {
         private readonly IMediator _mediator;
-        public QuestionController(IMediator mediator)
+        private readonly string? _matchServerAddress;
+
+        public QuestionController(IMediator mediator, IConfiguration configuration)
         {
             _mediator = mediator;
+            _matchServerAddress = configuration["Questions:MatchServerAddress"];
         }
 
 
@@ -37,7 +40,7 @@ namespace API.Controllers
             return Ok(new BaseResponse<List<JourneyOptionResponse>>(options, ErrorMessage.Success, HttpStatusCode.OK, ErrorCode.Success));
         }
 
-        [HttpGet, AllowAnonymous]
+        [HttpGet, AllowAnonymous, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> GetQuestions([FromQuery] QuestionBankFilter filter, int? assignment, CancellationToken ct)
         {
             if (Request.Query.ContainsKey(nameof(assignment)) && !assignment.HasValue)
@@ -46,7 +49,12 @@ namespace API.Controllers
             {
                 Grade = filter.Grade,
                 Assignment = assignment,
-                Filter = filter
+                Filter = filter,
+                // The installed server uses the same public route as the content browser.
+                // Nginx overwrites this header. It is a pack-size hint, never authorization.
+                MatchPack = !string.IsNullOrWhiteSpace(_matchServerAddress) &&
+                    Request.Headers["X-Real-IP"].ToString() == _matchServerAddress &&
+                    filter is { Count: null, Lesson: null, Unit: not null, Curriculum: not null, Subject: not null }
             };
 
             var questions = await _mediator.Send(getQuestionsQuery, ct);

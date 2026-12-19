@@ -1,6 +1,6 @@
 # SprintLabs current state
 
-Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+New signups can select **British (IGCSE)** for grades 7 to 12 with eligible IG questions. The same label appears on profiles and Journeys. The stored curriculum and admin key remain `IG`. Existing IG questions are eligible under the gameplay publication policy. Inactive and retired rows do not unlock grades.
 
 
 ## 2026-12-18 - Player setup curriculum visibility

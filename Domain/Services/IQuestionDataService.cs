@@ -14,6 +14,7 @@ public interface IQuestionDataService
     Task<List<QuestionDataRequest>> ImportLegacyAsync(long adminUserId, long packId, CancellationToken ct);
     Task<JsonElement?> ProjectLegacyAsync(QuestionsJson pack, CancellationToken ct);
     Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly = false);
+    Task<JsonElement?> ProjectRandomBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly, bool matchPack);
     /// <summary>Validates a question (correct answer, ids, positions) and returns its canonical form; throws 400.</summary>
     QuestionDataRequest NormalizeQuestion(QuestionDataRequest request);
     /// <summary>Projects an ordered question list into the game pack format.</summary>

@@ -1,6 +1,6 @@
 # B2C player setup API
 
-Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+New signups can select **British (IGCSE)** for grades 7 to 12 with eligible IG questions. The same label appears on profiles and Journeys. The stored curriculum and admin key remain `IG`. Existing IG questions are eligible under the gameplay publication policy. Inactive and retired rows do not unlock grades.
 
 
 Integrated with the coin shop on `codex/coin-shop`. Requires migration `20261028230451_AddB2CPlayerSetup` before `20261029005140_AddCoinShop`.
@@ -53,11 +53,11 @@ Community management is determined server-side by a non-revoked student license 
 }
 ```
 
-New profiles get grades from active, non-retired Atlas releases under `Eg National`. Grades 7 through 10 use `Egyptian National`. Grade 11 uses `The Egyptian Baccalaureate`. An empty, staged or retired grade contributes no choice. Academic language codes apply per curriculum. Older requests using the previous game label `Egyptian National Curriculum` resolve to `Egyptian National`. Profile reads and saves use the current label. The seeded education pairs no longer populate signup. Completed legacy profiles keep their own curriculum, language and grade options in settings. School management is unchanged.
+Egyptian profiles get grades from active, non-retired Atlas releases under `Eg National`. Grades 7 through 10 use `Egyptian National`. Grade 11 uses `The Egyptian Baccalaureate`. An empty, staged or retired grade contributes no choice. Academic language codes apply per curriculum. Older requests using the previous game label `Egyptian National Curriculum` resolve to `Egyptian National`. Profile reads and saves use the current label. The seeded education pairs no longer populate signup. Completed legacy profiles keep their own curriculum, language and grade options in settings. School management is unchanged.
 
 **GET `/api/v1/Question/journeys`** accepts an anonymous request with no body. The success envelope contains rows with `curriculum`, `grade`, `subject` and `unit`. Intersect these rows with setup options by exact curriculum name and grade. Legacy rows remain available for existing players. Authenticated platform administrators and teachers receive the original catalogue keys for host tools. The shared list remains publicly readable.
 
-**GET `/api/v1/Question?curriculum=Egyptian%20National&grade=7&subject=Science&unit=1`** accepts the player label without authentication and returns the existing game pack. A label resolves only for its matching grades and active Atlas rows. An empty selection returns 404. Invalid filters return 400. Existing bank keys and the trusted game-server API are unchanged.
+**GET `/api/v1/Question?curriculum=Egyptian%20National&grade=7&subject=Science&unit=1`** accepts the player label without authentication and returns the existing game pack. An Egyptian label resolves only for its matching grades and active Atlas rows. British (IGCSE) resolves to playable IG rows. An empty selection returns 404. Invalid filters return 400. Existing bank keys and the trusted game-server API are unchanged.
 
 ## Save setup
 

@@ -87,7 +87,7 @@ public class QuestionDataApiTests
         using var server = Server(f, null); using var client = server.CreateClient();
         async Task<string?[]> Names() => (await client.GetFromJsonAsync<JsonElement>("/api/v1/Question/journeys"))
             .GetProperty("data").EnumerateArray().Select(x => x.GetProperty("curriculum").GetString()).ToArray();
-        Assert.Contains("British (IGCSE)", await Names());
+        Assert.Single(await Names(), name => name == "British (IGCSE)");
         Assert.DoesNotContain("IG", await Names());
         foreach (var label in new[] { "IG", "British (IGCSE)" })
         {
@@ -141,6 +141,63 @@ public class QuestionDataApiTests
         await f.Context.Database.ExecuteSqlRawAsync("DROP TABLE LegacyQuestionPacks");
         using var server = Server(f, null); using var client = server.CreateClient();
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync($"/api/v1/Question?grade=5&assignment={assignment}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Match_packs_shuffle_without_replacement_and_only_supplement_a_short_unit_in_scope()
+    {
+        await using var f = await QuestionDataServiceTests.Fixture.CreateAsync();
+        async Task<Guid> Add(int unit, int grade = 7, string subject = "Science", string language = "en",
+            int term = 1, string curriculum = "IG")
+        {
+            var q = QuestionDataTypesTests.Question("TrueOrFalse");
+            q.Curriculum = curriculum; q.Unit = unit; q.Grade = grade; q.Subject = subject;
+            q.Language = language; q.Term = term; q.QuestionText = q.QuestionId.ToString();
+            await f.Service.PublishAsync(40, q, default);
+            return q.QuestionId;
+        }
+        var one = await Add(2);
+        var others = new HashSet<Guid>();
+        for (var i = 0; i < 20; i++) others.Add(await Add(5));
+        await Add(5, grade: 8);
+        await Add(5, subject: "Math");
+        await Add(8, language: "ar");
+        await Add(8, term: 2);
+        await Add(5, curriculum: "DUMMY");
+        var inactive = await Add(5);
+        f.Context.Set<CatalogQuestion>().Add(new CatalogQuestion { QuestionId = inactive, ContextId = Guid.NewGuid(), Active = false });
+        await f.Context.SaveChangesAsync();
+        using var server = Server(f, null); using var client = server.CreateClient();
+        const string route = "/api/v1/Question?grade=7&curriculum=British%20%28IGCSE%29&subject=Science&unit=";
+        async Task<Guid[]> Read(string suffix)
+        {
+            var response = await client.GetAsync(route + suffix);
+            response.EnsureSuccessStatusCode();
+            Assert.True(response.Headers.CacheControl?.NoStore);
+            var json = await response.Content.ReadFromJsonAsync<JsonElement>();
+            return json.GetProperty("data").GetProperty("payloadJson").GetProperty("Questions")
+                .EnumerateArray().Select(x => x.GetProperty("QuestionId").GetGuid()).ToArray();
+        }
+        Assert.Equal(one, Assert.Single(await Read("2")));
+        Assert.True(others.SetEquals(await Read("5")));
+        client.DefaultRequestHeaders.Add("X-Real-IP", "192.0.2.7");
+        Assert.Equal(one, Assert.Single(await Read("2&count=10")));
+        Assert.Equal(one, Assert.Single(await Read("2&lesson=1")));
+        Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync(route + "99")).StatusCode);
+        var sparse = await Read("2");
+        Assert.Equal(11, sparse.Distinct().Count());
+        Assert.Equal(one, sparse[0]);
+        Assert.All(sparse.Skip(1), id => Assert.Contains(id, others));
+        var seen = new HashSet<Guid>();
+        for (var i = 0; i < 5; i++)
+        {
+            var pack = await Read("5");
+            Assert.Equal(11, pack.Length);
+            Assert.Equal(11, pack.Distinct().Count());
+            Assert.All(pack, id => Assert.Contains(id, others));
+            seen.UnionWith(pack.Take(10));
+        }
+        Assert.True(seen.Count > 10);
     }
 
     [Fact]
@@ -305,7 +362,8 @@ public class QuestionDataApiTests
 
     private static TestServer Server(QuestionDataServiceTests.Fixture f, string? credential) => new(new WebHostBuilder()
         .ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
-        { ["GameServer:ApiKey"] = credential, ["JWTOptions:Secret"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)) }))
+        { ["GameServer:ApiKey"] = credential, ["Questions:MatchServerAddress"] = "192.0.2.7",
+            ["JWTOptions:Secret"] = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)) }))
         .ConfigureServices(services =>
         {
             services.AddLogging(x => x.ClearProviders());

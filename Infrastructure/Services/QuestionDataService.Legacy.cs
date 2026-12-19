@@ -84,6 +84,46 @@ public partial class QuestionDataService
     internal static bool SameContent(Question first, Question second)
         => JsonSerializer.Serialize(QuestionDataMapping.Question(first)) == JsonSerializer.Serialize(QuestionDataMapping.Question(second));
 
+    public async Task<JsonElement?> ProjectRandomBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly, bool matchPack)
+    {
+        if (filter.Count is < 1 or > 2000) throw Error("Question count must be 1..2000.");
+        // The 0.1.4 server wraps before the last entry. Give ten rounds one spare.
+        const int matchSize = 11;
+        await using var tx = context.Database.IsRelational() ? await context.Database.BeginTransactionAsync(
+            context.Database.IsMySql() ? IsolationLevel.RepeatableRead : IsolationLevel.Serializable, ct) : null;
+        var query = FilteredBank(filter, playerOnly);
+        var pool = await query.Select(q => q.QuestionId).ToArrayAsync(ct);
+        if (pool.Length == 0) return null;
+        if (!matchPack && !filter.Count.HasValue && pool.Length > 2000)
+            throw Error("Compatible packs are limited to 2000 questions; use the paged bank API.");
+
+        // Shuffle IDs before limiting or loading answers. No duplicate rows across database pages.
+        Random.Shared.Shuffle(pool);
+        var selected = pool.Take(matchPack ? matchSize : filter.Count ?? 2000).ToList();
+        if (matchPack && selected.Count < matchSize && filter.Unit.HasValue && !filter.Lesson.HasValue)
+        {
+            var scopes = await query.Select(q => new { q.Language, q.Term }).Distinct().Take(2).ToListAsync(ct);
+            if (scopes.Count == 1)
+            {
+                var scope = scopes[0];
+                var extra = await FilteredBank(filter, playerOnly, acrossUnits: true)
+                    .Where(q => q.Unit != filter.Unit && q.Language == scope.Language && q.Term == scope.Term)
+                    .Select(q => q.QuestionId).ToArrayAsync(ct);
+                Random.Shared.Shuffle(extra);
+                selected.AddRange(extra.Take(matchSize - selected.Count));
+            }
+        }
+
+        var questions = new List<QuestionDataRequest>(selected.Count);
+        foreach (var batch in selected.Chunk(200))
+        {
+            var items = (await GetQuestionsByIdAsync(batch, ct)).ToDictionary(q => q.QuestionId);
+            questions.AddRange(batch.Select(id => items[id]));
+        }
+        if (tx != null) await tx.CommitAsync(ct);
+        return ProjectQuestions(questions);
+    }
+
     public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly = false)
     {
         if (filter.Count is < 1 or > 2000)

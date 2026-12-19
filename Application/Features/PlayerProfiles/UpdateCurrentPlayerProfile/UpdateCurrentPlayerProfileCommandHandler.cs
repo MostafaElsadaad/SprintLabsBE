@@ -80,7 +80,7 @@ namespace Application.Features.PlayerProfiles.UpdateCurrentPlayerProfile
                     ThrowInvalidInput();
                 }
 
-                if (grade != player.Grade && PlayerJourney.CurrentLabel(player.Curriculum) is PlayerJourney.National or PlayerJourney.Baccalaureate &&
+                if (grade != player.Grade && PlayerJourney.CurrentLabel(player.Curriculum) is PlayerJourney.National or PlayerJourney.Baccalaureate or PlayerJourney.British &&
                     !(await _questions.GetPlayerJourneysAsync(cancellationToken)).Any(x =>
                         x.Grade == grade && x.Curriculum == PlayerJourney.CurrentLabel(player.Curriculum)))
                     ThrowInvalidInput();

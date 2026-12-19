@@ -1,6 +1,6 @@
 # Game developer handoff: first-login B2C profile setup
 
-Existing IG profiles and game Journeys display **British (IGCSE)**. Both names resolve to the same question packs. The stored curriculum, Atlas exports and admin host key remain `IG`. New signups still exclude this curriculum.
+New signups can select **British (IGCSE)** for grades 7 to 12 with eligible IG questions. The same label appears on profiles and Journeys. The stored curriculum and admin key remain `IG`. Existing IG questions are eligible under the gameplay publication policy. Inactive and retired rows do not unlock grades.
 
 
 ## When to show the screen
@@ -74,5 +74,5 @@ Use the exact setup options and the anonymous Journey list together. The app cho
 5. Another account cannot read/change this player's setup by submitting userId/playerProfileId.
 6. Active/pending community student: skip B2C form; POST denied with 403.
 7. Switch accounts while loading/saving: no draft or result leaks between accounts.
-8. Confirm that National grades 7 to 10 and Baccalaureate grade 11 appear only after their Atlas releases activate. Check that Event, DUMMY and test banks are absent on a fresh account.
+8. Confirm that National grades 7 to 10 and Baccalaureate grade 11 appear only after their Atlas releases activate. Check British (IGCSE) against the available IG Journeys and save an eligible grade. Confirm Event, DUMMY and test banks are absent on a fresh account.
 9. Confirm a completed legacy player still enters the lobby and a signed-in dashboard administrator still sees the original bank keys.

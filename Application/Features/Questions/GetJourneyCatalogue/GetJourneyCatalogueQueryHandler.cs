@@ -20,7 +20,9 @@ public sealed class GetJourneyCatalogueQueryHandler(IQuestionDataService service
                 row.Curriculum = PlayerJourney.British;
 
         var journeys = await service.GetPlayerJourneysAsync(ct);
-        catalogue.AddRange(journeys.DistinctBy(x => (x.Curriculum, x.Grade, x.Subject, x.Unit))
+        // IG was already relabelled in the shared catalogue above.
+        catalogue.AddRange(journeys.Where(x => x.Curriculum != PlayerJourney.British)
+            .DistinctBy(x => (x.Curriculum, x.Grade, x.Subject, x.Unit))
             .Select(x => new JourneyOptionResponse
             {
                 Curriculum = x.Curriculum, Grade = x.Grade, Subject = x.Subject, Unit = x.Unit

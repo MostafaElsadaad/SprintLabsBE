@@ -111,8 +111,9 @@ public class PlayerSetupTests
     {
         using var f = new Fixture(); await f.SeedAsync();
         using var db = f.Context();
-        foreach (var other in new[] { "DUMMY", "IG", "Event", "ArabicLaTeXTest", "SprintLab Test High School", "Unknown" })
+        foreach (var other in new[] { "DUMMY", "Event", "ArabicLaTeXTest", "SprintLab Test High School", "Unknown" })
             AddQuestion(db, other, 7);
+        AddQuestion(db, "IG", 7, active: false);
         AddQuestion(db, "Eg National", 7, language: "ar");
         AddQuestion(db, "Eg National", 9);
         AddQuestion(db, "Eg National", 10);
@@ -171,6 +172,30 @@ public class PlayerSetupTests
         result.EnsureSuccessStatusCode();
         await db.Entry(player).ReloadAsync();
         player.Curriculum.Should().Be("Egyptian National");
+    }
+
+    [Fact]
+    public async Task Fresh_signup_can_choose_British_only_for_playable_grades_and_languages()
+    {
+        using var f = new Fixture(); await f.SeedAsync();
+        using var db = f.Context();
+        var legacy = AddQuestion(db, "IG", 7);
+        db.Remove((await db.Set<CatalogQuestion>().FindAsync(legacy))!);
+        AddQuestion(db, "IG", 8, active: false);
+        AddQuestion(db, "Eg National", 8);
+        await db.SaveChangesAsync();
+        using var c = f.Server.CreateClient(); c.DefaultRequestHeaders.Add("X-Test-User", "10");
+        var data = (await c.GetFromJsonAsync<JsonElement>("/api/v1/PlayerProfiles/setup-options")).GetProperty("data");
+        var option = data.GetProperty("educationOptions").EnumerateArray()
+            .Single(x => x.GetProperty("curriculum").GetString() == PlayerJourney.British);
+        option.GetProperty("language").GetString().Should().Be("en");
+        Task<HttpResponseMessage> Save(int grade, string language) => c.PostAsJsonAsync(Route,
+            new { nickname = "Player", grade, curriculum = PlayerJourney.British, language });
+        (await Save(8, "en")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Save(7, "ar")).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await Save(7, "en")).EnsureSuccessStatusCode();
+        (await db.Players.AsNoTracking().SingleAsync(x => x.Id == 100)).Curriculum.Should().Be("IG");
+        (await c.PatchAsJsonAsync("/api/v1/PlayerProfiles/me", new { grade = 8 })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Theory]
