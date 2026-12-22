@@ -13,15 +13,55 @@ public partial class ShopApiTests
         using var admin = Client(f, "40");
         return await Data(await admin.PostAsync("/api/v1/admin/shop/seed/magical-boxes", null));
     }
+    [Fact]
+    public async Task Bio_alchemist_can_be_drawn_and_equipped_only_by_its_owner()
+    {
+        using var f = new Fixture();
+        await f.SeedAsync();
+        await SeedBoxes(f);
+        await SeedBoxes(f);
+        using var player = Client(f);
+        var box = (await Data(await player.GetAsync("/api/v1/Shop"))).GetProperty("boxes")[0].GetProperty("productId").GetInt64();
+        long itemId;
+        using (var db = f.Context())
+        {
+            var bio = await db.Items.SingleAsync(x => x.ItemKey == "bio-alchemist");
+            itemId = bio.Id;
+            bio.IsCharacter.Should().BeTrue();
+            bio.Category.Should().Be("Character");
+            bio.IsBoxReward.Should().BeTrue();
+            bio.SellPrice.Should().Be(50);
+            bio.PrefabKey.Should().Be("characters/bio-alchemist");
+            // Force a deterministic draw in this test database only.
+            var product = await db.ShopProducts.SingleAsync(x => x.Id == box);
+            product.CategoryOddsJson = """[{"Category":"Character","Percent":100}]""";
+            foreach (var item in await db.Items.Where(x => x.IsCharacter && x.Id != itemId).ToListAsync())
+                item.IsBoxReward = false;
+            await db.SaveChangesAsync();
+        }
+        const string equip = "/api/v1/Shop/me/equipped-character";
+        (await player.PutAsJsonAsync(equip, new { itemId })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        await Data(await player.PostAsJsonAsync(BoxBuy(box), new { requestId = Guid.NewGuid() }));
+        var opened = await Data(await player.PostAsJsonAsync(BoxOpen(box), new { requestId = Guid.NewGuid() }));
+        opened.GetProperty("rewards").EnumerateArray().Select(r => r.GetProperty("itemId").GetInt64())
+            .Should().Equal(Enumerable.Repeat(itemId, 5));
+        await Data(await player.PutAsJsonAsync(equip, new { itemId }));
+        using var reconnected = Client(f);
+        var inventory = await Data(await reconnected.GetAsync("/api/v1/Shop/me/inventory"));
+        inventory.GetProperty("equippedCharacterItemId").GetInt64().Should().Be(itemId);
+        using var other = Client(f, "11");
+        (await other.PutAsJsonAsync(equip, new { itemId })).StatusCode.Should().Be(HttpStatusCode.Conflict);
+    }
+
     private static string BoxBuy(long id) => $"/api/v1/Shop/boxes/{id}/purchase";
     private static string BoxOpen(long id) => $"/api/v1/Shop/me/boxes/{id}/open";
     private static string Sell(long id) => $"/api/v1/Shop/me/items/{id}/sell";
 
 
     [Theory]
-    [InlineData(0,5,30,25,25,15)]
-    [InlineData(1,10,30,20,20,20)]
-    [InlineData(2,20,30,15,15,20)]
+    [InlineData(0,5,39,0,33,23)]
+    [InlineData(1,10,37,0,27,26)]
+    [InlineData(2,20,35,0,20,25)]
     public async Task Every_integer_rng_boundary_has_exact_approved_category_weight(int boxIndex,int character,int skin,int pet,int accessory,int effect)
     {
         using var f=new Fixture();await f.SeedAsync();await SeedBoxes(f);using var context=f.Context();
@@ -70,7 +110,7 @@ public partial class ShopApiTests
         {
             fixture.Context.Users.Add(new(){Id=1,Name="Mission player",UserName="mission@example.com",Email="mission@example.com"});
             fixture.Context.Players.Add(new(){Id=101,UserId=1,Name="Mission player",Email="mission@example.com",Gold=1000});
-            itemId=(await fixture.Context.Items.SingleAsync(x=>x.PrefabKey=="skins/emerald")).Id;
+            itemId=(await fixture.Context.Items.SingleAsync(x=>x.PrefabKey=="skins/scholar-emerald-sage")).Id;
             fixture.Context.PlayerInventoryItems.Add(new(){PlayerProfileId=101,ItemId=itemId,Quantity=1});
             await fixture.Context.SaveChangesAsync();
             var assigned=await fixture.AssignAsync("Boolean",1);mission=assigned.PlayerMissionId;
@@ -146,14 +186,40 @@ public partial class ShopApiTests
         boxes.Select(x => x.GetProperty("coinPrice").GetInt32()).Should().Equal(100,200,300);
         boxes.Select(x => x.GetProperty("displayLevel").GetInt32()).Should().Equal(1,5,9);
         boxes.Should().OnlyContain(x => x.GetProperty("drawCount").GetInt32() == 5);
-        boxes[0].GetProperty("odds").EnumerateArray().Select(x=>x.GetProperty("percent").GetInt32()).Should().Equal(5,30,25,25,15);
+        boxes[0].GetProperty("odds").EnumerateArray().Select(x=>x.GetProperty("percent").GetInt32()).Should().Equal(5,39,33,23);
         var galaxy = boxes[2].GetProperty("productId").GetInt64();
         (await Data(await c.PostAsJsonAsync(BoxBuy(galaxy),new {requestId=Guid.NewGuid()}))).GetProperty("coinsAfter").GetInt32().Should().Be(700);
         using(var db=f.Context()){ var p=await db.ShopProducts.SingleAsync(x=>x.Id==galaxy); p.CoinPrice=350;p.IsActive=false;await db.SaveChangesAsync(); }
         await SeedBoxes(f);
         using var verify=f.Context(); (await verify.ShopProducts.SingleAsync(x=>x.Id==galaxy)).CoinPrice.Should().Be(350);
         (await verify.Players.SingleAsync(x=>x.Id==100)).Gold.Should().Be(700);
-        (await verify.Items.CountAsync()).Should().Be(14);
+        var drops = await verify.Items.Where(x => x.IsBoxReward).ToListAsync();
+        drops.Count.Should().Be(34);
+        drops.Count(x => x.IsCharacter).Should().Be(3);
+        drops.Count(x => x.Category == "Skin").Should().Be(14);
+        drops.Count(x => x.Category == "Accessory").Should().Be(9);
+        drops.Count(x => x.Category == "Effect").Should().Be(8);
+        drops.Select(x => x.PrefabKey).Should().OnlyHaveUniqueItems();
+    }
+
+    [Fact]
+    public async Task Reseeding_retires_old_rewards_without_removing_owned_items_or_changing_character_odds()
+    {
+        using var f = new Fixture(); await f.SeedAsync(); await SeedBoxes(f);
+        using (var db = f.Context())
+        {
+            var box = await db.ShopProducts.SingleAsync(x => x.BoxKey == "normal-box");
+            box.CategoryOddsJson = """[{"Category":"Character","Percent":5},{"Category":"Skin","Percent":30},{"Category":"Pet","Percent":25},{"Category":"Accessory","Percent":25},{"Category":"Effect","Percent":15}]""";
+            db.Items.Add(new Item { Id=999, ItemKey="skins-emerald", Category="Skin", Name="Emerald Skin", PrefabKey="skins/emerald", IsBoxReward=true });
+            db.PlayerInventoryItems.Add(new() { PlayerProfileId=100, ItemId=999, Quantity=2 });
+            await db.SaveChangesAsync();
+        }
+        await SeedBoxes(f); await SeedBoxes(f);
+        using var verify = f.Context();
+        (await verify.Items.SingleAsync(x => x.Id == 999)).IsBoxReward.Should().BeFalse();
+        (await verify.PlayerInventoryItems.SingleAsync(x => x.ItemId == 999)).Quantity.Should().Be(2);
+        var upgraded = (await new Infrastructure.Services.ShopService(verify).CatalogueAsync(10,default)).Boxes[0];
+        upgraded.Odds.Select(x => x.Percent).Should().Equal(5,39,33,23);
     }
 
     [Fact]
@@ -240,9 +306,9 @@ public partial class ShopApiTests
     public async Task Reused_service_reloads_inventory_after_an_interleaved_reward_before_selling()
     {
         using var f=new Fixture();await f.SeedAsync();await SeedBoxes(f);
-        using(var db=f.Context()) {var item=await db.Items.SingleAsync(x=>x.PrefabKey=="skins/emerald");db.PlayerInventoryItems.Add(new(){PlayerProfileId=100,ItemId=item.Id,Quantity=3});await db.SaveChangesAsync();}
+        using(var db=f.Context()) {var item=await db.Items.SingleAsync(x=>x.PrefabKey=="skins/scholar-emerald-sage");db.PlayerInventoryItems.Add(new(){PlayerProfileId=100,ItemId=item.Id,Quantity=3});await db.SaveChangesAsync();}
         using var edit=f.Context();var service=new Infrastructure.Services.ShopService(edit);
-        var itemId=(await edit.Items.SingleAsync(x=>x.PrefabKey=="skins/emerald")).Id;
+        var itemId=(await edit.Items.SingleAsync(x=>x.PrefabKey=="skins/scholar-emerald-sage")).Id;
         await service.SellItemAsync(10,itemId,Guid.NewGuid(),default);
         using(var reward=f.Context()) await reward.PlayerInventoryItems.Where(x=>x.PlayerProfileId==100 && x.ItemId==itemId).ExecuteUpdateAsync(x=>x.SetProperty(i=>i.Quantity,7));
         var result=await service.SellItemAsync(10,itemId,Guid.NewGuid(),default);result.QuantityOwned.Should().Be(6);

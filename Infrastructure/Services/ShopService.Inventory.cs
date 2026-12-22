@@ -36,7 +36,7 @@ public partial class ShopService
                 if(item==null)throw Conflict("Item is not owned.");
                 category=CategoryOf(item);
                 if(!Categories.Contains(category))throw Conflict("Item cannot be equipped.");
-                if(category!="Character" && !BundledReward(item))throw Conflict("Item visual unavailable.");
+                if(category!="Character" && !BundledReward(item) && !LegacyCosmetics.Contains((category, item.PrefabKey)))throw Conflict("Item visual unavailable.");
             }
             if(category=="Character")player.EquippedCharacterItemId=itemId;
             else

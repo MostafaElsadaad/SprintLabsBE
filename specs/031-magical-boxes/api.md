@@ -11,6 +11,10 @@ Unknown users/profiles return404; suspended or locked accounts return403. Client
 userId, playerProfileId, price, coins, category rewards or quantities cannot grant authority.
 Admin seed requires an active, unlocked platform administrator from the database.
 
+## Unity character rewards
+
+The explicit magical-box seed includes Bio Alchemist (characters/bio-alchemist), Tech Smith and Soul Mendrix. Each has a default resale value of 50 coins. Reseeding adds missing rewards without granting ownership. Character odds remain 5%, 10% and 20%.
+
 ## Read endpoints
 
 `GET /api/v1/Shop` returns `{coins, products:[], boxes:ShopBox[]}`. Direct character listings are hidden.
@@ -24,11 +28,11 @@ ShopItem retains itemId/itemKey/name/iconKey/prefabKey/quantityOwned/isCharacter
 nullable category and sellPrice. Legacy mission items can have null category and zero sale value.
 Categories are exact strings: Character, Skin, Pet, Accessory, Effect.
 
-| Default box | Price | Label | Character/Skin/Pet/Accessory/Effect per draw |
+| Default box | Price | Label | Character/Skin/Accessory/Effect per draw |
 |---|---:|---:|---|
-| normal-box |100|1|5/30/25/25/15|
-| crystal-box |200|5|10/30/20/20/20|
-| galaxy-box |300|9|20/30/15/15/20|
+| normal-box |100|1|5/39/33/23|
+| crystal-box |200|5|10/37/27/26|
+| galaxy-box |300|9|20/35/20/25|
 
 ## Mutations
 
@@ -73,16 +77,16 @@ snapshots and must never overwrite newer confirmed wallet/inventory reads.
 ## Explicit default seed
 
 `POST /api/v1/admin/shop/seed/magical-boxes` has no request body and returns ShopBox[]. It creates
-missing box definitions and fourteen bundled items: Tech Smith/Soul Mendrix plus three each of the
-four cosmetic categories. It does not automatically run at startup. Stable item and box keys make it
-repeat-safe. Existing prices, odds, visibility, names, visuals and configured reward eligibility are
-retained; existing pre-feature character rows with no category receive only their new character
-category/sale/reward fields once. Existing ownership, box stock, equipment and wallets never reset.
-A unique-key seed race returns503 and may be retried. No player rewards or mission records are seeded.
+missing boxes and up to 34 rewards. ShopService.MagicalCatalogue lists the three characters,
+14 wardrobe skins, nine accessories and eight movement effects. Default outfits and normal movement
+remain free. Old generic skins, crowns, pets and effects are excluded from new draws. Their rows
+are retained for inventory, equipment, resale and receipt replay.
 
-Bundled keys: characters/tech-smith,characters/soul-mendrix; skins/emerald,skins/rose,skins/royal;
-pets/frost,pets/amber,pets/moon; accessories/crystal-crown,accessories/amethyst-crown,
-accessories/royal-crown; effects/frost,effects/golden,effects/void.
+Run the authorized admin seed with the matching release before allowing purchases. It disables
+legacy drops and splits existing Pet percentage points evenly across Skin, Accessory and Effect,
+in that order for integer remainders. Repeated seeds preserve the remaining odds, configured
+prices, visibility, wallet, stock and ownership. A unique-key seed race returns 503 and can be retried.
+
 Box icon keys: boxes/normal,boxes/crystal,boxes/galaxy. No remote asset loading is authorized.
 
 ## Compatibility and persistence

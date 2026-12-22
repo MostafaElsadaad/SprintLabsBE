@@ -186,3 +186,14 @@ Unity PR75 merged classroom eligibility/community reporting and the deployment h
 Validation: backend822 passed/15 opt-in MySQL tests skipped; dashboard124 tests and production build passed, lint zero errors/one existing warning; scoped formatting passed. Full dashboard formatting remains baseline-failing on existing UTF-16 JSON examples/unrelated files. Atlas build/lint/three focused browser cases and CI real-MySQL/browser checks passed. Full device/multi-client classroom match acceptance remains outstanding.
 
 Original working copies and stashes were preserved. Local font caches, Firebase/iOS/signing/workstation configurations, generated output and superseded question/term experiments are excluded. The old local term-reporting commit was already delivered through PR53/039b712; the old dashboard deployment commit was superseded by the current production workflow. No credentials, customer data or private artifact files were published. The complete nonsecret publication receipt is outside Git under K:/Projects/SprintLab-Artifacts/Git/merge-pending-20261207.
+
+## 2026-12-22 - Magical Box wardrobe catalogue
+
+The local backend and SprintLab client now share 34 rewards. See specs/031-magical-boxes/api.md.
+The seed replaces legacy drops and redistributes pet odds without deleting inventory or changing
+character rates. Publish compatible clients and coordinate backend activation with the authenticated
+admin seed before reopening box purchasing. This checkout has not been deployed or seeded live.
+
+## 2026-12-20 - Bio Alchemist
+
+The magical-box seed includes Bio Alchemist as a Character reward with key bio-alchemist, prefab and icon characters/bio-alchemist, and default resale value 50. Character weights are unchanged. Shop tests verified repeat seeding, drawing, equip, reload and rejection for a second unowned account. Deploy matching Unity clients and game server before activating the expanded pool through the authenticated admin seed. No live seed or account change was made.
