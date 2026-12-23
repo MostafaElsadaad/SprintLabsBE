@@ -5,6 +5,7 @@ using Domain.Repositories;
 using Domain.Services;
 using Microsoft.EntityFrameworkCore;
 using Shared.Enums;
+using Shared.Responses;
 using Shared.Exceptions;
 
 namespace Application.Features.PlayerProfiles.Common;
@@ -30,7 +31,7 @@ internal static class PlayerSetupPolicy
     internal static PlayerSetupResponse Map(Player player, bool communityManaged) => new()
     {
         PlayerProfileId = player.Id, Nickname = player.Name, Grade = player.Grade,
-        Curriculum = player.Curriculum, Language = player.Language, Gender = player.Gender,
+        Curriculum = PlayerJourney.CurrentLabel(player.Curriculum), Language = player.Language, Gender = player.Gender,
         IsCommunityManaged = communityManaged,
         RequiresSetup = !communityManaged && (string.IsNullOrWhiteSpace(player.Name) ||
             player.Grade is not (>= 7 and <= 12) || string.IsNullOrWhiteSpace(player.Curriculum) ||

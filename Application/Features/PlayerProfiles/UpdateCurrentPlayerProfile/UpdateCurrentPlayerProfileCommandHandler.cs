@@ -16,13 +16,16 @@ namespace Application.Features.PlayerProfiles.UpdateCurrentPlayerProfile
     {
         private readonly IUserService _userService;
         private readonly IPlayerRepository _playerRepository;
+        private readonly IQuestionDataService _questions;
 
         public UpdateCurrentPlayerProfileCommandHandler(
             IUserService userService,
-            IPlayerRepository playerRepository)
+            IPlayerRepository playerRepository,
+            IQuestionDataService questions)
         {
             _userService = userService;
             _playerRepository = playerRepository;
+            _questions = questions;
         }
 
         public async Task<PlayerProfileResponse> Handle(
@@ -77,6 +80,11 @@ namespace Application.Features.PlayerProfiles.UpdateCurrentPlayerProfile
                     ThrowInvalidInput();
                 }
 
+                if (grade != player.Grade && PlayerJourney.CurrentLabel(player.Curriculum) is PlayerJourney.National or PlayerJourney.Baccalaureate or PlayerJourney.British &&
+                    !(await _questions.GetPlayerJourneysAsync(cancellationToken)).Any(x =>
+                        x.Grade == grade && x.Curriculum == PlayerJourney.CurrentLabel(player.Curriculum)))
+                    ThrowInvalidInput();
+
                 player.Grade = grade;
             }
 
@@ -115,7 +123,7 @@ namespace Application.Features.PlayerProfiles.UpdateCurrentPlayerProfile
                 Level = updatedPlayer.Level,
                 SchoolName = updatedPlayer.SchoolName,
                 Age = updatedPlayer.Age,
-                Curriculum = updatedPlayer.Curriculum,
+                Curriculum = PlayerJourney.CurrentLabel(updatedPlayer.Curriculum),
                 Language = updatedPlayer.Language,
                 Grade = updatedPlayer.Grade
             };

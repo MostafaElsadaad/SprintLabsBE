@@ -142,7 +142,8 @@ public class UpdateCurrentPlayerProfileCommandHandlerTests
     {
         return new UpdateCurrentPlayerProfileCommandHandler(
             _userServiceMock.Object,
-            new PlayerRepository(context));
+            new PlayerRepository(context),
+            new Infrastructure.Services.QuestionDataService(context));
     }
 
     private UpdateCurrentPlayerProfileCommand CreateCommand(string json)

@@ -1,5 +1,67 @@
 # SprintLabs current state
 
+## 2026-12-23 - Production backend reconciliation
+
+Production was verified on `ce32bbb` with Atlas catalog publication, match history publishing, analytics receipts, British (IGCSE) signup and randomized match packs. Development added the Magical Box changes in `0ed79a5`. This integration keeps both histories. The production deployment and reward seed remain separate manual actions. Check client compatibility before either change.
+
+On staging, check the VM runtime settings for the staging broker, analytics receiver and dedicated game server address before testing those features. A successful build alone does not enable them. Keep credentials on the VM and keep staging isolated from production.
+
+New signups can select **British (IGCSE)** for grades 7 to 12 with eligible IG questions. The same label appears on profiles and Journeys. The stored curriculum and admin key remain `IG`. Existing IG questions are eligible under the gameplay publication policy. Inactive and retired rows do not unlock grades.
+
+
+## 2026-12-18 - Player setup curriculum visibility
+
+Signup reads active Atlas grades via the setup and Journey endpoints. Eg National maps to Egyptian National for 7-10 and The Egyptian Baccalaureate for 11. The game still reads Journeys anonymously, so existing accounts retain legacy Journeys. See specs/029-b2c-player-setup/api.md. Production has 15,891 active questions across grades 7 through 11. The previous game label Egyptian National Curriculum remains accepted for older profiles and requests. No Unity update or migration is required.
+
+## 2026-12-18 · Match history and Atlas release
+
+Production and staging now use backend code at 96189c8 on release/catalog-match-history. The opt-in hosted publisher sends one confirmed event per human player after completion commits. The independent receipt worker validates environment, event, player and match before recording the analytics reply. MatchHistoryBroker__ReceiveAnalytics enables that receiver. Apply the outbox, both catalog migrations and MatchAnalyticsReceipts. The paired Data worker code is 9e28c7d. Keep broker access private with separate credentials and virtual hosts per environment. Existing feature branches remain independent.
+
+Atlas publication is enabled for its own environment. Production publication requires explicit owner approval. No new production questions were published by this rollout. Preserve existing legacy questions while reconciling shared IDs. The result is stored on the outbox row. No client UI change is included.
+
+Release tests passed 867 with 20 opt-in skips. An isolated round trip verified confirmed delivery, student creation, duplicate suppression, diagnosis after 100 answers and retry when a question became available. Synthetic inputs began at the outbox. A live production match is still an acceptance check.
+
+
+2026-12-13: Atlas catalog publication deployed to staging only from backend
+d0b2ff0, Atlas773b9a6 and Data b2cb089. Additive catalog and legacy-retirement
+migrations applied on Noxed_Game_Staging; Data uses a separate durable
+Noxed_Catalog_Staging database. Private catalog authentication/environment checks,
+existing grade7 reads, Atlas Publish frontend and matching schema checks passed.
+Ingestion is enabled for staging; strict legacy cutover remains false pending
+reviewed bulk publication/reconciliation. No question release was approved by the
+deployment, production containers were unchanged, and feature branches remain
+unmerged. Versioned images and previous containers/backups are retained under
+/opt/noxed-staging/catalog-release-20261213. Carry these feature commits/config
+into the next normal CI rollout; Data CI currently recreates its .env.
+
+## 2026-12-12 - Match history broker integration (local feature branch)
+
+`feature/match-history-broker` stages one immutable event per human player in the
+match-completion transaction. An opt-in hosted worker uses RabbitMQ publisher
+confirmations, mandatory routing and a leased retryable outbox. The paired data
+branch stores manually acknowledged, deduplicated inbox receipts without creating
+students or invoking analytics. Noor owns those next steps. See the
+[handoff](../../specs/033-match-history-broker/NOOR-HANDOFF.md) for schema, contract,
+configuration and rollout instructions. Apply the additive outbox migration before
+running the new backend, even with publishing disabled. Capture is always active;
+old completed matches are not backfilled.
+
+Full local suites: backend 840 passed/20 skipped; data 353 passed/9 skipped,
+4 xfailed/7 xpassed (existing baseline statuses). Five C# AMQP tests and two Python
+cross-language worker tests separately passed against an isolated local RabbitMQ
+4.4 broker. Live MySQL/staging acceptance remains unverified. User approved pinned
+RabbitMQ.Client 7.3.0 and Pika 1.5.1. No push, merge, deployment, live schema change
+or publication; owner review is required before rollout.
+
+The burst refinement reuses a singleton publisher connection/confirmed channel,
+serializes channel access and reconnects after failed sessions. The data compose
+profile supports `MATCH_HISTORY_CONSUMER_REPLICAS` (default one) and enforces shared
+MySQL inbox storage. A 300-history/6,000-answer burst from ten concurrent thirty-human
+match completions passed with two real receiver processes, interruption recovery
+and all-event duplicate replay. See
+[burst verification](../../specs/033-match-history-broker/burst-verification.md)
+for local measurements and the deferred in-flight confirmation-cancellation test.
+
 2026-12-02 environment decision: existing public API/dashboard/Atlas are retained as production; new independent staging deployments are being provisioned on Oracle. See deploy/ENVIRONMENTS.md for explicit targets, full-snapshot initialization, isolated credentials, staging CI and manual production release. Dashboard staging is deferred; Learning Intelligence is untouched. New GCP production game VM exists at game.noxed.tech / 34.78.110.120; game runtime acceptance is tracked separately. Older notes calling api.noxed.tech staging describe the previous topology.
 
 Last documentation review: 2026-12-02. This is shared repository context. Verify current source, branches and environments before acting.
@@ -197,3 +259,25 @@ admin seed before reopening box purchasing. This checkout has not been deployed 
 ## 2026-12-20 - Bio Alchemist
 
 The magical-box seed includes Bio Alchemist as a Character reward with key bio-alchemist, prefab and icon characters/bio-alchemist, and default resale value 50. Character weights are unchanged. Shop tests verified repeat seeding, drawing, equip, reload and rejection for a second unowned account. Deploy matching Unity clients and game server before activating the expanded pool through the authenticated admin seed. No live seed or account change was made.
+
+
+## 2026-12-13 - Atlas catalog publication gate (local)
+
+- Added private service-key `/internal/catalog` inventory, immutable release/chunk staging,
+  finalization/status/context and activation. Native typed validation/immutable publication
+  is reused; raw six-type Atlas source/taxonomy, PNG bytes and verified Data receipts are
+  retained. Activation requires exact committed Data receipt and transactional context
+  generation compare-and-swap; declared predecessors retire only from selection.
+- Managed staged/retired rows are always hidden from shared bank, journeys/lessons,
+  live-game pool and new library selection. History/by-ID and frozen in-flight content
+  remain available. Teacher private questions retain existing behavior. Legacy unmanaged
+  bank rows remain selectable until explicit EnforcePublishedQuestions cutover (false
+  by default); ingestion is disabled by default.
+- Backend serves retained immutable PNGs at `/media/catalog/questions/{id}.png` using
+  CatalogPublication:PublicAssetBaseUrl. No dependency on Atlas authoring media remains
+  for managed content. See specs/032-atlas-catalog-publication for API/frontend/rollout,
+  exact configuration and review-only SQL. No new packages/project references.
+- Catalog tests use SQLite relational transactions, TestServer, fake Data HTTP and the
+  shared six-type Arabic/false/8.125-second/PNG wire fixture. Final full Debug/Release suites: 847
+  passed, 15 pre-existing opt-in MySQL skipped; final verification is recorded in rollout
+  docs. No deployment or live migration application performed in this task.

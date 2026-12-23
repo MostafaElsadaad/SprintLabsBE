@@ -71,7 +71,9 @@ namespace API.Controllers
         [HttpGet("setup-options")]
         public async Task<IActionResult> GetSetupOptions(CancellationToken cancellationToken)
         {
-            var result = await _mediator.Send(new GetSetupOptionsQuery(), cancellationToken);
+            var id = GetUserId();
+            if (id == null) return Unauthorized();
+            var result = await _mediator.Send(new GetSetupOptionsQuery { UserId = id.Value }, cancellationToken);
             return Ok(new BaseResponse<GetSetupOptionsResponse>(data: result, statusCode: HttpStatusCode.OK, errorCode: ErrorCode.Success, message: ErrorMessage.Success));
         }
 
