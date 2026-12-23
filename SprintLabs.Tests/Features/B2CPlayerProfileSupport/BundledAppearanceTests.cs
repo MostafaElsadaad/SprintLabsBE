@@ -178,6 +178,7 @@ public class BundledAppearanceTests
                 services.AddApplicationServices(new ConfigurationBuilder().Build());
                 services.AddScoped<ApplicationDbContext>(_ => Context());
                 services.AddScoped<IPlayerRepository, PlayerRepository>();
+                services.AddScoped<IQuestionDataService, Infrastructure.Services.QuestionDataService>();
                 services.AddSingleton(users.Object);
                 services.AddAuthentication("TestPlayer").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("TestPlayer", _ => { });
                 services.AddAuthorization();

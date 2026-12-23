@@ -6,6 +6,8 @@ using Domain.Models;
 using Domain.Services;
 using Infrastructure.DataAccess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Shared.Options;
 using Shared.Enums;
 using Shared.Exceptions;
 using Shared.Requests;
@@ -20,14 +22,17 @@ public class MatchProgressionService : IMatchProgressionService
     private readonly IXpCalculationService _xp;
     private readonly ILevelProgressionService _levels;
     private readonly IRpRankCalculationService _ranks;
+    private readonly MatchHistoryBrokerOptions _historyBroker;
 
     public MatchProgressionService(ApplicationDbContext context, IXpCalculationService xp,
-        ILevelProgressionService levels, IRpRankCalculationService ranks)
+        ILevelProgressionService levels, IRpRankCalculationService ranks,
+        IOptions<MatchHistoryBrokerOptions>? historyBroker = null)
     {
         _context = context;
         _xp = xp;
         _levels = levels;
         _ranks = ranks;
+        _historyBroker = historyBroker?.Value ?? new MatchHistoryBrokerOptions();
     }
 
     public async Task<MatchRegistrationResponse> RegisterAsync(RegisterMatchRequest request, CancellationToken ct)
@@ -195,6 +200,11 @@ public class MatchProgressionService : IMatchProgressionService
         match.Status = MatchStatus.Completed;
         match.EndedAt = request.EndedAt;
         match.CompletedAt = now;
+        // No broker I/O in this transaction. Immutable events commit with the rewards
+        // and typed history, including a receipt for humans who answered no questions.
+        foreach (var player in request.Players)
+            _context.MatchHistoryOutboxMessages.Add(
+                MatchHistoryEventSnapshot.Create(match, player, request, _historyBroker.EnvironmentName, now));
         await _context.SaveChangesAsync(ct);
         if (transaction != null) await transaction.CommitAsync(ct);
         return Result(matchId, rewards);

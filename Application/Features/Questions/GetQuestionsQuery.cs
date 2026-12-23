@@ -14,5 +14,6 @@ namespace Application.Features.Questions
         public int Grade { get; set; }
         public int? Assignment { get; set; }
         public QuestionBankFilter? Filter { get; set; }
+        public bool MatchPack { get; set; }
     }
 }

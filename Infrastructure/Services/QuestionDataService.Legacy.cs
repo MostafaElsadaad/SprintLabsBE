@@ -54,7 +54,7 @@ public partial class QuestionDataService
         try { expected = LegacyQuestionConverter.Convert(pack); }
         catch (GenericException) { return null; }
         var ids = expected.Select(x => x.QuestionId).ToList();
-        var stored = await Questions().AsNoTracking().Where(x => ids.Contains(x.QuestionId)).ToDictionaryAsync(x => x.QuestionId, ct);
+        var stored = await EligibleQuestions().AsNoTracking().Where(x => ids.Contains(x.QuestionId)).ToDictionaryAsync(x => x.QuestionId, ct);
         if (stored.Count != expected.Count) return null;
         var results = new List<QuestionDataRequest>();
         foreach (var request in expected)
@@ -64,10 +64,10 @@ public partial class QuestionDataService
             if (!SameContent(stored[request.QuestionId], QuestionDataValidation.Question(request))) return null;
             results.Add(actual);
         }
-        return LegacyQuestionConverter.Project(pack, results);
+        return LegacyQuestionConverter.Project(pack, results, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl, CatalogImageUrl);
     }
 
-    private async Task<Guid> PublishCoreAsync(Question question, CancellationToken ct)
+    internal async Task<Guid> PublishCoreAsync(Question question, CancellationToken ct)
     {
         var existing = await Questions().AsNoTracking().SingleOrDefaultAsync(x => x.QuestionId == question.QuestionId, ct);
         if (existing != null)
@@ -81,10 +81,50 @@ public partial class QuestionDataService
         return question.QuestionId;
     }
 
-    private static bool SameContent(Question first, Question second)
+    internal static bool SameContent(Question first, Question second)
         => JsonSerializer.Serialize(QuestionDataMapping.Question(first)) == JsonSerializer.Serialize(QuestionDataMapping.Question(second));
 
-    public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct)
+    public async Task<JsonElement?> ProjectRandomBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly, bool matchPack)
+    {
+        if (filter.Count is < 1 or > 2000) throw Error("Question count must be 1..2000.");
+        // The 0.1.4 server wraps before the last entry. Give ten rounds one spare.
+        const int matchSize = 11;
+        await using var tx = context.Database.IsRelational() ? await context.Database.BeginTransactionAsync(
+            context.Database.IsMySql() ? IsolationLevel.RepeatableRead : IsolationLevel.Serializable, ct) : null;
+        var query = FilteredBank(filter, playerOnly);
+        var pool = await query.Select(q => q.QuestionId).ToArrayAsync(ct);
+        if (pool.Length == 0) return null;
+        if (!matchPack && !filter.Count.HasValue && pool.Length > 2000)
+            throw Error("Compatible packs are limited to 2000 questions; use the paged bank API.");
+
+        // Shuffle IDs before limiting or loading answers. No duplicate rows across database pages.
+        Random.Shared.Shuffle(pool);
+        var selected = pool.Take(matchPack ? matchSize : filter.Count ?? 2000).ToList();
+        if (matchPack && selected.Count < matchSize && filter.Unit.HasValue && !filter.Lesson.HasValue)
+        {
+            var scopes = await query.Select(q => new { q.Language, q.Term }).Distinct().Take(2).ToListAsync(ct);
+            if (scopes.Count == 1)
+            {
+                var scope = scopes[0];
+                var extra = await FilteredBank(filter, playerOnly, acrossUnits: true)
+                    .Where(q => q.Unit != filter.Unit && q.Language == scope.Language && q.Term == scope.Term)
+                    .Select(q => q.QuestionId).ToArrayAsync(ct);
+                Random.Shared.Shuffle(extra);
+                selected.AddRange(extra.Take(matchSize - selected.Count));
+            }
+        }
+
+        var questions = new List<QuestionDataRequest>(selected.Count);
+        foreach (var batch in selected.Chunk(200))
+        {
+            var items = (await GetQuestionsByIdAsync(batch, ct)).ToDictionary(q => q.QuestionId);
+            questions.AddRange(batch.Select(id => items[id]));
+        }
+        if (tx != null) await tx.CommitAsync(ct);
+        return ProjectQuestions(questions);
+    }
+
+    public async Task<JsonElement?> ProjectBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly = false)
     {
         if (filter.Count is < 1 or > 2000)
             throw Error("Question count must be 1..2000.");
@@ -97,13 +137,13 @@ public partial class QuestionDataService
             PageNumber = 1, PageSize = Math.Min(filter.Count ?? 200, 200) };
         while (true)
         {
-            var page = await GetBankAsync(pageFilter, ct);
+            var page = await GetBankAsync(pageFilter, ct, playerOnly);
             if (!filter.Count.HasValue && page.Total > 2000) throw Error("Compatible packs are limited to 2000 questions; use the paged bank API.");
             all.AddRange(page.Items.Take((filter.Count ?? 2000) - all.Count));
             if (all.Count >= Math.Min(page.Total, filter.Count ?? 2000) || page.Items.Count == 0) break;
             pageFilter.PageNumber++;
         }
         if (tx != null) await tx.CommitAsync(ct);
-        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl);
+        return all.Count == 0 ? null : LegacyQuestionConverter.ProjectBank(all, configuration?["QuestionImages:BaseUrl"] ?? LegacyQuestionConverter.DefaultImageBaseUrl, CatalogImageUrl);
     }
 }

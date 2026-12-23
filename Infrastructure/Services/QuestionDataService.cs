@@ -41,26 +41,37 @@ public partial class QuestionDataService(ApplicationDbContext context, Microsoft
         }
     }
 
-    public async Task<ProgressionPage<QuestionDataRequest>> GetBankAsync(QuestionBankFilter filter, CancellationToken ct)
+    public async Task<ProgressionPage<QuestionDataRequest>> GetBankAsync(QuestionBankFilter filter, CancellationToken ct, bool playerOnly = false)
+    {
+        var query = FilteredBank(filter, playerOnly);
+        Page(filter.PageNumber, filter.PageSize);
+        var total = await query.CountAsync(ct);
+        var rows = await query.OrderBy(x => x.QuestionId).Skip((filter.PageNumber - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(ct);
+        return new() { Items = await MapCatalogAsync(rows, ct), Total = total, Page = filter.PageNumber, PageSize = filter.PageSize };
+    }
+
+    private IQueryable<Question> FilteredBank(QuestionBankFilter filter, bool playerOnly, bool acrossUnits = false)
     {
         if (filter == null || filter.Grade <= 0 || filter.Unit <= 0 || filter.Lesson <= 0 || filter.Term < 0)
             throw Error("A positive grade, positive optional unit and lesson, and nonnegative optional term are required.");
-        Page(filter.PageNumber, filter.PageSize);
-        var query = Questions().AsNoTracking().Where(x => x.Grade == filter.Grade);
-        if (filter.Unit.HasValue) query = query.Where(x => x.Unit == filter.Unit);
+        var query = (playerOnly ? PlayerQuestions() : EligibleQuestions()).AsNoTracking().Where(x => x.Grade == filter.Grade);
+        if (!acrossUnits && filter.Unit.HasValue) query = query.Where(x => x.Unit == filter.Unit);
         if (filter.Lesson.HasValue) query = query.Where(x => x.Lesson == filter.Lesson);
         if (filter.Term.HasValue) query = query.Where(x => x.Term == filter.Term);
-        if (filter.Curriculum != null) query = query.Where(x => x.Curriculum == filter.Curriculum);
+        if (filter.Curriculum != null)
+        {
+            var curriculum = playerOnly && filter.Curriculum == PlayerJourney.DisplayName(filter.Grade)
+                ? PlayerJourney.NationalKey : filter.Curriculum;
+            query = query.Where(x => x.Curriculum == curriculum);
+        }
         if (filter.Language != null) query = query.Where(x => x.Language == filter.Language);
         if (filter.Subject != null) query = query.Where(x => x.Subject == filter.Subject);
-        var total = await query.CountAsync(ct);
-        var rows = await query.OrderBy(x => x.QuestionId).Skip((filter.PageNumber - 1) * filter.PageSize).Take(filter.PageSize).ToListAsync(ct);
-        return new() { Items = rows.Select(QuestionDataMapping.Question).ToList(), Total = total, Page = filter.PageNumber, PageSize = filter.PageSize };
+        return query;
     }
 
     private IQueryable<Question> Questions() => Questions(context);
 
-    private static IQueryable<Question> Questions(ApplicationDbContext database) => database.Set<Question>()
+    internal static IQueryable<Question> Questions(ApplicationDbContext database) => database.Set<Question>()
         .Include(x => x.Choices).Include(x => x.BooleanAnswers).Include(x => x.AcceptedAnswers)
         .Include(x => x.Items).Include(x => x.Pairs).Include(x => x.Options).Include(x => x.BlankAnswers).AsSplitQuery();
 

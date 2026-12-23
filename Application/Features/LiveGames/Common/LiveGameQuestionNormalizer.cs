@@ -35,6 +35,7 @@ internal static class LiveGameQuestionNormalizer
             .Where(i => i?.Question != null && string.Equals(i.Source, Library, StringComparison.OrdinalIgnoreCase) && i.Question.QuestionId != Guid.Empty)
             .Select(i => i.Question.QuestionId)
             .ToList();
+        await questions.EnsureLibraryQuestionsEligibleAsync(libraryIds, cancellationToken);
         var originals = (await questions.GetQuestionsByIdAsync(libraryIds, cancellationToken))
             .ToDictionary(q => q.QuestionId);
 
@@ -65,7 +66,7 @@ internal static class LiveGameQuestionNormalizer
             if (tooMany != null) throw BadRequest($"Question {number}: {tooMany}");
 
             if (source == Library &&
-                (!originals.TryGetValue(normalized.QuestionId, out var original) || Json(original) != Json(normalized)))
+                (!originals.TryGetValue(normalized.QuestionId, out var original) || Json(questions.NormalizeQuestion(original)) != Json(normalized)))
             {
                 source = Edited;
             }

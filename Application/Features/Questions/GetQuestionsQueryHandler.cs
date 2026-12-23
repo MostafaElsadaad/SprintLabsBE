@@ -2,6 +2,7 @@ using System.Net;
 using Domain.Services;
 using MediatR;
 using Shared.Enums;
+using Shared.Responses;
 using Shared.Exceptions;
 using Shared.Requests.QuestionData;
 
@@ -18,7 +19,9 @@ public class GetQuestionsQueryHandler(IQuestionDataService questionData)
                 HttpStatusCode.BadRequest);
 
         var filter = request.Filter ?? new QuestionBankFilter { Grade = request.Grade };
-        var payload = await questionData.ProjectBankAsync(filter, cancellationToken)
+        filter.Curriculum = PlayerJourney.StoredCurriculum(PlayerJourney.CurrentLabel(filter.Curriculum));
+        var usePlayerLabel = filter.Curriculum is PlayerJourney.National or PlayerJourney.Baccalaureate;
+        var payload = await questionData.ProjectRandomBankAsync(filter, cancellationToken, usePlayerLabel, request.MatchPack)
             ?? throw new GenericException(ErrorCode.Failure, ErrorMessage.NotFound, HttpStatusCode.NotFound);
 
         // Preserve the transport envelope without inventing persisted pack identity or timestamps.

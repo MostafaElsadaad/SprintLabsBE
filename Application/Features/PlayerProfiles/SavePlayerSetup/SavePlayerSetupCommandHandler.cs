@@ -5,6 +5,7 @@ using Domain.Models;
 using Domain.Repositories;
 using Domain.Services;
 using MediatR;
+using Shared.Responses;
 namespace Application.Features.PlayerProfiles.SavePlayerSetup;
 
 public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository players,
@@ -16,21 +17,21 @@ public class SavePlayerSetupCommandHandler(IUserService users, IPlayerRepository
         if (await PlayerSetupPolicy.IsCommunityManagedAsync(player, licenses, cancellationToken))
             throw PlayerSetupPolicy.Error(HttpStatusCode.Forbidden);
         var nickname = request.Nickname?.Trim();
-        var curriculum = request.Curriculum?.Trim();
+        var curriculum = PlayerJourney.CurrentLabel(request.Curriculum?.Trim());
         var language = request.Language?.Trim();
         var gender = request.Gender?.Trim().ToLowerInvariant();
         if (string.IsNullOrWhiteSpace(nickname) || nickname.Length > 100 || nickname.Any(char.IsControl) ||
             request.Grade is < 7 or > 12 || string.IsNullOrWhiteSpace(curriculum) || curriculum.Length > 120 ||
             string.IsNullOrWhiteSpace(language) || language.Length > 40)
             throw PlayerSetupPolicy.Error(HttpStatusCode.BadRequest);
-        var options = await mediator.Send(new GetSetupOptionsQuery(), cancellationToken);
-        if (!options.EducationOptions.Any(x => x.Curriculum == curriculum && x.Language == language) ||
+        var options = await mediator.Send(new GetSetupOptionsQuery { UserId = request.UserId }, cancellationToken);
+        if (!options.EducationOptions.Any(x => x.Curriculum == curriculum && x.Language == language && x.Grades.Contains(request.Grade)) ||
             gender != null && !options.Genders.Contains(gender))
             throw PlayerSetupPolicy.Error(HttpStatusCode.BadRequest);
         // Validate the whole form before mutating the tracked player; wallet/account fields are never assigned.
         player.Name = nickname;
         player.Grade = request.Grade;
-        player.Curriculum = curriculum;
+        player.Curriculum = PlayerJourney.StoredCurriculum(curriculum);
         player.Language = language;
         if (gender != null)
             player.Gender = gender;
