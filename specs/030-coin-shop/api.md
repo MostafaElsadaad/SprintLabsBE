@@ -187,3 +187,26 @@ No administrator token is needed by Unity or embedded in the migration.
 After deployment/database update, sign in as a player and GET /api/v1/Shop,
 then Refresh Magical Shop. Only unowned characters appear for sale in Unity.
 See unity-character-catalogue.md for the existing manual admin configuration path.
+
+## Development wallet grant
+
+`POST /api/v1/Shop/me/development-coins` accepts a signed-in development player's bearer
+credential and the configured `X-SprintLabs-Dev-Key` header. Send a JSON object with one
+`requestId` field containing a fresh nonempty UUID. The server selects the player from
+the authenticated identity and credits exactly 7,000 coins. A successful response
+includes `data.requestId`, `data.coinsGranted` and `data.coinsAfter`. Reusing the same
+request ID for the same grant returns the original receipt without another credit.
+
+| HTTP status | Meaning |
+| --- | --- |
+| 400 | Missing or invalid request ID |
+| 401 | Authentication or development key rejected |
+| 403 | Player is ineligible |
+| 404 | Grant, environment or persistence target unavailable |
+| 409 | Request ID already used for a different operation |
+
+The ASP.NET Core Staging profile opts in via `API/appsettings.Staging.json`.
+Set `DevelopmentAuthentication__EnableCoinGrants=false` at runtime to disable it.
+Other profiles default to disabled. Development authentication and a configured key
+are required outside Production. Eligible persistence targets are SQLite for tests
+and MySQL databases `Noxed_Game_Staging` and `Noxed_Game_Local`.

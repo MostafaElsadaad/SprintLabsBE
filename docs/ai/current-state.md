@@ -1,5 +1,12 @@
 # SprintLabs current state
 
+## 2026-12-25 - Unity Editor development coins
+
+Ctrl+F10 requests 7,000 coins for the signed-in catalog development player. The Staging
+profile opts in through appsettings.Staging.json. Other profiles default to disabled
+and a runtime override can turn it off. The authentication guard, development key and isolated
+database check still apply. See [shop API](../../specs/030-coin-shop/api.md).
+
 ## 2026-12-23 - Production backend reconciliation
 
 Production was verified on `ce32bbb` with Atlas catalog publication, match history publishing, analytics receipts, British (IGCSE) signup and randomized match packs. Development added the Magical Box changes in `0ed79a5`. This integration keeps both histories. The production deployment and reward seed remain separate manual actions. Check client compatibility before either change.

@@ -215,14 +215,14 @@ public partial class ShopApiTests
         private readonly SqliteConnection _connection;
         private readonly string? _filePath;
         public TestServer Server { get; }
-        public Fixture(bool concurrent = false)
+        public Fixture(bool concurrent = false, string? devKey = null, bool grants = false, string environment = "Development")
         {
             _filePath = concurrent ? Path.Combine(Path.GetTempPath(),"sprintlabs-shop-"+Guid.NewGuid().ToString("N")+".db") : null;
             _connection = new(_filePath == null ? "Data Source=:memory:" : $"Data Source={_filePath};Default Timeout=1;Pooling=False");
             _connection.Open();
             var users = new Mock<IUserService>();
             users.Setup(x => x.GetCurrentUser(It.IsAny<long>())).ReturnsAsync((long id) => new UserIdentityResponse { Id = id, IsSuspended = id == 12 });
-            Server = new TestServer(new WebHostBuilder().ConfigureServices(services =>
+            Server = new TestServer(new WebHostBuilder().UseEnvironment(environment).ConfigureServices(services =>
             {
                 services.AddLogging(x => x.ClearProviders());
                 services.AddControllers().AddApplicationPart(typeof(PlayerProfilesController).Assembly);
@@ -232,6 +232,13 @@ public partial class ShopApiTests
                 services.AddScoped<IPlayerRepository, PlayerRepository>();
                 services.AddScoped<IShopService, Infrastructure.Services.ShopService>();
                 services.AddSingleton(users.Object);
+                services.AddSingleton<IDevelopmentAuthenticationGuard, Infrastructure.Services.DevelopmentAuthenticationGuard>();
+                services.Configure<Shared.Options.DevelopmentAuthenticationOptions>(options =>
+                {
+                    options.Enabled = true;
+                    options.ApiKey = devKey;
+                    options.EnableCoinGrants = grants;
+                });
                 services.AddAuthentication("TestPlayer").AddScheme<AuthenticationSchemeOptions, TestAuthenticationHandler>("TestPlayer", _ => { });
                 services.AddAuthorization();
             }).Configure(app =>

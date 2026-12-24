@@ -1,4 +1,6 @@
 using Application.Features.Shop.PurchaseShopBox;
+using Application.Features.Shop.GrantDevelopmentCoins;
+using Shared.Options;
 using Application.Features.Shop.OpenShopBox;
 using Application.Features.Shop.SellShopItem;
 using Application.Features.Shop.EquipShopItem;
@@ -22,6 +24,19 @@ namespace API.Controllers;
 public class ShopController(IMediator mediator) : ControllerBase
 {
     private long? UserId => long.TryParse(User.FindFirst("userId")?.Value, out var id) && id > 0 ? id : null;
+
+    [HttpPost("me/development-coins")]
+    public async Task<IActionResult> GrantDevelopmentCoins([FromBody] ShopPurchaseRequest request, CancellationToken ct)
+    {
+        if (!UserId.HasValue) return Unauthorized();
+        return Envelope(await mediator.Send(new GrantDevelopmentCoinsCommand
+        {
+            UserId = UserId.Value,
+            RequestId = request.RequestId,
+            SuppliedApiKeys = Request.Headers[DevelopmentAuthenticationOptions.HeaderName]
+                .Where(value => value != null).Select(value => value!).ToArray()
+        }, ct));
+    }
 
     [HttpGet]
     public async Task<IActionResult> Catalogue(CancellationToken ct)

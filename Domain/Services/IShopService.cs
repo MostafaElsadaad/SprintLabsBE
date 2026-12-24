@@ -4,6 +4,7 @@ namespace Domain.Services;
 
 public interface IShopService
 {
+    Task<DevelopmentCoinReceipt> GrantDevelopmentCoinsAsync(long userId, Guid requestId, CancellationToken ct);
     Task<ShopBoxPurchaseResponse> PurchaseBoxAsync(long userId, long productId, Guid requestId, CancellationToken ct);
     Task<ShopBoxOpenResponse> OpenBoxAsync(long userId, long productId, Guid requestId, CancellationToken ct);
     Task<ShopItemSaleResponse> SellItemAsync(long userId, long itemId, Guid requestId, CancellationToken ct);

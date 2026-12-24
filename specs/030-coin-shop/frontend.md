@@ -81,3 +81,13 @@ No administrator token is needed by Unity or embedded in the migration.
 After deployment/database update, sign in as a player and GET /api/v1/Shop,
 then Refresh Magical Shop. Only unowned characters appear for sale in Unity.
 See unity-character-catalogue.md for the existing manual admin configuration path.
+
+## Unity Editor testing
+
+In Play Mode on staging or a loopback Development profile, sign in with a catalog
+development player and use Ctrl+F10. The Editor uses the configured development
+authentication key. It sends one request to `POST /api/v1/Shop/me/development-coins`
+and waits for confirmation before refreshing the wallet and shop. Each new press
+requests 7,000 coins. Retry an uncertain request with the same ID. On rejection,
+keep the current balance and check the development account and environment.
+There is no new player-facing screen or release shortcut.
